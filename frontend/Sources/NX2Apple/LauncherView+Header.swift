@@ -56,6 +56,7 @@ extension LauncherView {
                 if page == .library && !library.folders.isEmpty {
                     libraryRefreshButton
                 }
+                PhonePadHeaderButton(store: stores.phonePad) { phonePadOpen = true }
                 // A newer release is out: a small icon, last in the bar, opens the update sheet. Without one the bar
                 // stays as it is.
                 if let update = updates.update {

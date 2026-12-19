@@ -15,10 +15,12 @@ enum HomeButtonSettings {
     }
 
     @MainActor static func open() {
+        #if compiler(>=6.4)
         if #available(macOS 27.0, *) {
             do { try GCControllerHomeButtonSettingsManager().openControllerHomeButtonSettings(for: .customizeInAppAction); return }
             catch { log.notice("Home button settings did not open: \(error.localizedDescription, privacy: .public)") }
         }
+        #endif
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
     }
 

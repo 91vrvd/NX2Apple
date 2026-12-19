@@ -61,6 +61,7 @@ struct LauncherView: View {
     @State var savesFor: UUID?   // the game whose Saves sheet is open (SaveTransfer.swift)
     @State var cheatsFor: UUID?  // the game whose Cheats sheet is open (CheatsView.swift)
     @State var amiiboFor: UUID?  // the game whose Amiibo sheet is open (AmiiboView.swift)
+    @State var phonePadOpen = false
     @State var manageOpenFor: UUID?   // the game whose Manage menu is open (ManageMenu.swift)
     @State var artworkEditor: ArtworkEditor?   // the game whose artwork panel is open (ArtworkPanel.swift, LauncherView+Artwork.swift)
     @State var artworkSlot: ArtworkSlot?   // its tab: the part of the library not being edited dims
@@ -202,6 +203,7 @@ struct LauncherView: View {
 
     var body: some View {
         launcherBody
+        .phonePadSheet(isPresented: $phonePadOpen, store: stores.phonePad, library: library, lang: loc.lang)
         .overlay(alignment: .top) {
             if !controllerSheet, let toast = consoleDriver.state.toast { ConsoleToastView(toast: toast) }
         }
@@ -329,42 +331,7 @@ struct LauncherView: View {
         .font(DS.Font.body)   // the default for text without a font of its own
         .frame(minWidth: 900, idealWidth: 1280, minHeight: 680, idealHeight: 900)
         .onDisappear { gamepad.deactivate(); library.stopFolderWatching(); stores.seedAutoPromptHost.isReady = { false } }
-        .onAppear {
-            gamepad.perform = padAction
-            gamepad.capture = { [consoleDriver] id, action in consoleDriver.consumePress(controllerID: id, isBack: action == .b) }
-            if performStartupChecks {
-                library.migrateLaunchOptions(); library.migrateArtwork(); CloudSavesMigration.run()
-                library.syncSharedApp(root: m.shellCachePath, fallbackDevice: stores.deviceStore.installDevice)
-                library.enableFolderWatching(shouldRescan: { [weak m] in !(m?.running ?? false) })
-            }
-            if let slot = qaArtwork, artworkEditor == nil, let game = library.selected { openArtwork(game, slot: slot) }
-            if qaManage.open {
-                if qaManage.ring { padFocus.show(default: nil) }
-                manageOpenFor = library.selected?.id
-            }
-            refreshArtwork()
-            readSignatures()
-            m.sharedAppDataSources = { [library] in   // the games with packed data, for Send all game data (#1036)
-                library.games.filter { !$0.archivePath.isEmpty && FileManager.default.fileExists(atPath: $0.archivePath) }
-                    .map { TransferSource(titleID: $0.titleID, name: $0.name, archive: $0.archivePath) }
-            }
-            m.macFallbackIconArguments = { [library] titleID in   // the engine takes it only for a game without an icon of its own (#784)
-                let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("NX2Apple/fallback-icons", isDirectory: true)
-                return FallbackIcon.arguments(titleID: titleID, banners: library.artworkDirectory, folder: support)
-            }
-            library.keysFile = { [m] in m.savedKeys }   // the scan reads renamed packages' title IDs with them (#1012)
-            if performStartupChecks { library.discover(); fetchArtwork(); library.fillMissingTitleNames(); _ = stores.deviceStore.refresh(); checkTools() }
-            if performStartupChecks {
-                _ = stores.dependencies.check()
-                if engine.usesEngineStore { engine.prepareEngine() }   // the release app: its engine store, never git
-                else { engine.syncEngine() }   // a checkout whose engine/ is missing or older than its pin (#214)
-                if repo.isRepo && repo.isGit { repo.checkForUpdates(silent: true) } else { repo.adoptAtLaunch() }
-                updates.checkForUpdate(silent: true)
-                m.checkNxkitUpdate(manual: false)   // nxkit (Beta) updates itself from signed releases, with "Update automatically" on (#1460)
-                _ = m.checkUpstreamUpdates()
-                BuildNotifier.shared.watch(m, library: library); runSeedCompressionStartupCheck()   // BuildNotifications.swift
-            }
-        }
+        .onAppear(perform: handleLauncherAppear)
         .onReceive(BuildNotifier.shared.$route) { route in   // a clicked build notification
             guard let route else { return }
             page = route.page
@@ -782,6 +749,39 @@ struct LauncherView: View {
 
     /// The space the collection row keeps around its cards for the focus ring (PadFocus draws it 4 pt outside a target).
     static let ringRoom: CGFloat = 10   // the focused artwork's scale and ring (DSCardRoom), given back outside
+
+    private func handleLauncherAppear() {
+        gamepad.perform = padAction
+        gamepad.capture = { [consoleDriver] id, action in consoleDriver.consumePress(controllerID: id, isBack: action == .b) }
+        if performStartupChecks {
+            library.migrateLaunchOptions(); library.migrateArtwork(); CloudSavesMigration.run()
+            library.syncSharedApp(root: m.shellCachePath, fallbackDevice: stores.deviceStore.installDevice)
+            library.enableFolderWatching(shouldRescan: { [weak m] in !(m?.running ?? false) })
+        }
+        if let slot = qaArtwork, artworkEditor == nil, let game = library.selected { openArtwork(game, slot: slot) }
+        if qaManage.open {
+            if qaManage.ring { padFocus.show(default: nil) }
+            manageOpenFor = library.selected?.id
+        }
+        refreshArtwork(); readSignatures()
+        m.sharedAppDataSources = { [library] in
+            library.games.filter { !$0.archivePath.isEmpty && FileManager.default.fileExists(atPath: $0.archivePath) }
+                .map { TransferSource(titleID: $0.titleID, name: $0.name, archive: $0.archivePath) }
+        }
+        m.macFallbackIconArguments = { [library] titleID in
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("NX2Apple/fallback-icons", isDirectory: true)
+            return FallbackIcon.arguments(titleID: titleID, banners: library.artworkDirectory, folder: support)
+        }
+        library.keysFile = { [m] in m.savedKeys }
+        if performStartupChecks {
+            library.discover(); fetchArtwork(); library.fillMissingTitleNames(); _ = stores.deviceStore.refresh(); checkTools()
+            _ = stores.dependencies.check()
+            if engine.usesEngineStore { engine.prepareEngine() } else { engine.syncEngine() }
+            if repo.isRepo && repo.isGit { repo.checkForUpdates(silent: true) } else { repo.adoptAtLaunch() }
+            updates.checkForUpdate(silent: true); m.checkNxkitUpdate(manual: false); _ = m.checkUpstreamUpdates()
+            BuildNotifier.shared.watch(m, library: library); runSeedCompressionStartupCheck()
+        }
+    }
 }
 
 /// What the state gallery opens the launcher with (DesignGallery): the default is a player's launch.

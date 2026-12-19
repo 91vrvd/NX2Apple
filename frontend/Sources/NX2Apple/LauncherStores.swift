@@ -35,6 +35,7 @@ import NXModel
     let players: PlayerProfileStore
     let saveSettings: SaveSettingsStore
     let sticks: StickDeadzoneStore
+    let phonePad: PhonePadStore
     /// Per-title play sessions (#816, #1161), shared by the desktop launcher and console mode.
     let playSessions: PlaySessionStore
     /// Temporary session-only pinned game for the library's Recently played row.
@@ -161,6 +162,7 @@ import NXModel
             (saveSettings?.global ?? SaveGlobalSettings(), saveSettings?.game(tid) ?? SaveGameOverride())
         }
         self.sticks = StickDeadzoneStore(defaults: defaults)
+        self.phonePad = PhonePadStore(defaults: defaults)
         self.players = PlayerProfileStore(defaults: defaults, defaultName: { localizer.t("players.default") })
         self.playSessions = PlaySessionStore(file: defaults === UserDefaults.standard ? PlaySessionStore.defaultFile : nil)
         // A build that ended settles the queue's running entry and starts the next. The hop lets the install step that follows a
@@ -222,8 +224,11 @@ import NXModel
         }
 
         // The staged update goes in as the app quits, so the next launch is the new version without interrupting anyone.
-        quitObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak updates] _ in
-            MainActor.assumeIsolated { updates?.appWillTerminate() }
+        quitObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak updates, weak phonePad] _ in
+            MainActor.assumeIsolated {
+                updates?.appWillTerminate()
+                phonePad?.appWillTerminate()
+            }
         }
         wirePanels()
     }

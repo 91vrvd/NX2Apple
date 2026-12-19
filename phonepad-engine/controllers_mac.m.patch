@@ -1,0 +1,250 @@
+--- a/dm/host/controllers_mac.m
++++ b/dm/host/controllers_mac.m
+@@ -18,6 +18,7 @@
+ #include "pad_gip_mac.h"
+ #include "pad_jc1_mac.h"
+ #include "pad_switch2_apple.h"
++#include "pad_phone_mac.h"
+ #include "front_mac_input.h"
+ #include "home_quit.h"
+ #import "mac_menu_l10n.h"
+@@ -35,6 +36,7 @@
+     hid_pad *generic; // borrowed until hidpad_detach; never a Triton output route
+     gip_pad *gip; // borrowed until gippad_detach: Xbox One pads over USB (pad_gip_mac.h)
+     s2_pad *s2; // borrowed until s2pad_detach: a Switch 2 controller over Bluetooth LE (pad_switch2_apple.h)
++    phone_pad *phone; // borrowed until phonepad_detach: a wireless phone virtual controller (pad_phone_mac.h)
+     unsigned char report[512];
+     BOOL feature_warning, rumble_warning, gyro_enabled, connected;
+     uint64_t registry_id;
+@@ -58,8 +60,12 @@
+ static pad_map g_button_map;
+ static BOOL g_map_fixed, g_maps_loaded, g_maps_saved;
+ static pad_slots g_slots;
+-static int g_merge, g_kbd_own, g_press_to_join, g_pad_bg, g_focus=1, g_app_focus=1, g_window_focus=1, g_miniaturized, g_modal, g_quit_prompt, g_applet, g_s2_cap_held;
++static int g_merge, g_kbd_own, g_press_to_join, g_pad_bg, g_focus=1, g_app_focus=1, g_window_focus=1, g_miniaturized, g_modal, g_quit_prompt, g_applet, g_s2_cap_held, g_phone_cap_held;
+ static const char g_kbd_own_owner;
++static int phone_capture_down(void) {
++    for (phone_pad *x = dm_phone_pads(); x; x = x->next) if (dm_phone_pad_capture(x)) return 1;
++    return 0;
++}
+ static int s2_capture_down(void) {
+     for (s2_pad *x = dm_switch2_pads(); x; x = x->next) if (s2_pad_capture(&x->st)) return 1;
+     return 0;
+@@ -78,6 +84,7 @@
+ static void controller_reset_motion(DMController *d);
+ static void controller_attach_motion(DMController *d);
+ static void s2pad_read(s2_pad *pad);
++static void phonepad_read(phone_pad *pad);
+ typedef void (*controller_sink_fn)(const dm_haptic_state *state);
+ static controller_sink_fn g_sink[DM_PLAYERS]; // players whose rumble goes to a pad's own output (dm_haptics_apple_set_sink): a Switch 2 pad's, or a HID pad's of Nintendo's protocol
+ 
+@@ -179,6 +186,7 @@
+     g_sink[player]=sink; dm_haptics_apple_set_sink(player,sink);   // its rumble goes over Bluetooth or HID, not to a Core Haptics engine
+ }
+ static void controller_route_haptics(DMController *d, int player) {
++    if (d && d->phone) { controller_sink(player,dm_phone_rumble); return; }
+     if (d && d->s2) { controller_sink(player,dm_switch2_rumble); return; }
+     if (d && d->jc1) { controller_sink(player,dm_jc1_rumble); return; }   // its Joy-Cons' own rumble over HID (pad_jc1_mac.h)
+     if (d && d->generic && hidpad_rumbles(d->generic)) { controller_sink(player,dm_hidpad_rumble); return; }   // a pad of Nintendo's protocol that answered (pad_hid_mac.h)
+@@ -196,7 +204,7 @@
+     else dm_haptics_apple_controller(player,d.controller);
+ }
+ static BOOL controller_has_haptics(DMController *d) {
+-    if(d->device || d->s2 || d->jc1 || (d->generic && hidpad_rumbles(d->generic)) || d.controller.haptics.supportedLocalities.count) return YES;
++    if(d->phone || d->device || d->s2 || d->jc1 || (d->generic && hidpad_rumbles(d->generic)) || d.controller.haptics.supportedLocalities.count) return YES;
+     return NO;
+ }
+ static void controller_merge_haptics(void) {
+@@ -205,7 +213,7 @@
+     if(current && current->slot>=0 && controller_has_haptics(current)) return;
+     DMController *route=nil;
+     for (DMController *pad in g_devices) if (pad->slot>=0) {
+-        if (!route && (pad.controller || pad->jc1 || pad->s2 || pad->generic || pad->gip)) route=pad;
++        if (!route && (pad.controller || pad->phone || pad->jc1 || pad->s2 || pad->generic || pad->gip)) route=pad;
+         if (controller_has_haptics(pad)) { route=pad; break; }
+     }
+     if(route!=current) { g_merge_haptics_source=route; controller_route_haptics(route,0); }
+@@ -355,6 +363,9 @@
+         if(g) {
+             if(g.buttonHome.isPressed) { *home=1; if(!holder) holder=d.controller; }
+             *a|=g.buttonA.isPressed; *b|=g.buttonB.isPressed;
++        } else if(d->phone) {
++            if(dm_phone_pad_home(d->phone)) *home=1;
++            dm_phone_pad_ab(d->phone,a,b);
+         } else if(d->jc1) {
+             if(jc1_pad_home(d->jc1)) *home=1;
+             jc1_pad_ab(d->jc1,a,b);
+@@ -394,7 +405,7 @@
+     int n=0;
+     for(DMController *d in g_devices) {
+         if(d->slot<0) continue;
+-        if(d.controller || (d->device && d->connected) || d->s2 || d->jc1 || d->generic || d->gip) n++;
++        if(d.controller || (d->device && d->connected) || d->phone || d->s2 || d->jc1 || d->generic || d->gip) n++;
+     }
+     return n;
+ }
+@@ -417,14 +428,16 @@
+     dm_motion_pro_active(g_focus);
+     dm_switch2_active(g_focus);   // focus lost: the Switch 2 sensors stop driving the game's; back: they continue
+     dm_jc1_active(g_focus);       // the same for original Joy-Cons read from HID (pad_jc1_mac.h)
++    dm_phone_active(g_focus);     // wireless phone IMU gate
+     if(!g_focus) {
+         g_s2_cap_held = 0;
++        g_phone_cap_held = 0;
+         g_mouse_down=0;
+         for(DMController *d in g_devices) {
+             controller_reset_motion(d);
+             if(!listening) d->input=(steam_state){0};
+             controller_publish(d);
+-            if((d->s2 || d->jc1) && d->slot>=0) { int p=g_merge ? 0 : d->slot; dm_joy_set(p,0,0,0,0); dm_joy_set(p,1,0,0,0); }   // nothing a Joy-Con pressed stays pressed in the npad layer
++            if((d->s2 || d->jc1 || d->phone) && d->slot>=0) { int p=g_merge ? 0 : d->slot; dm_joy_set(p,0,0,0,0); dm_joy_set(p,1,0,0,0); }   // nothing a Joy-Con pressed stays pressed in the npad layer
+         }
+         controller_touches();
+     } else if(!was_focused) {
+@@ -436,6 +449,7 @@
+             else if(d->gip) gippad_read(d->gip);
+             else if(d->jc1) jc1pad_read(d->jc1);
+             else if(d->s2) s2pad_read(d->s2);
++            else if(d->phone) phonepad_read(d->phone);
+             else if(d->device) controller_publish(d);
+         }
+         front_home_poll();
+@@ -456,6 +470,7 @@
+     for(DMController *d in g_devices) {
+         GCExtendedGamepad *g=d.controller.extendedGamepad;
+         if(g) { *a|=g.buttonA.isPressed; *b|=g.buttonB.isPressed; }
++        else if(d->phone) dm_phone_pad_ab(d->phone,a,b);
+         else if(d->jc1) jc1_pad_ab(d->jc1,a,b);
+         else if(d->s2) s2_pad_ab(&d->s2->st,a,b);
+         else if(d->gip) { *a|=!!(d->gip->st.buttons & DM_BTN_A); *b|=!!(d->gip->st.buttons & DM_BTN_B); }
+@@ -486,7 +501,11 @@
+ static void controller_connect(DMController *d) {
+     if (d->slot >= 0) return;
+     // DM_PAD_PRESS_TO_JOIN=1: the lowest player free at the first button, whatever the port, the link or the model
+-    d->slot = g_press_to_join ? pad_slot_take_lowest(&g_slots, (__bridge const void *)d, d.name.UTF8String) : pad_slot_take(&g_slots, (__bridge const void *)d, d.name.UTF8String);
++    if (d->phone && d->phone->preferred_slot < DM_PLAYERS) {
++        d->slot = pad_slot_take_preferred(&g_slots, (__bridge const void *)d, d.name.UTF8String, (int)d->phone->preferred_slot);
++    } else {
++        d->slot = g_press_to_join ? pad_slot_take_lowest(&g_slots, (__bridge const void *)d, d.name.UTF8String) : pad_slot_take(&g_slots, (__bridge const void *)d, d.name.UTF8String);
++    }
+     if (d->slot < 0) { fprintf(stderr, "controller '%s': all %d players are taken\n", d.name.UTF8String, DM_PLAYERS); return; }
+     controller_pad_lights(d.controller, g_merge ? 0 : d->slot);
+     controller_attach_motion(d);
+@@ -506,7 +525,7 @@
+     pad_slot_free(&g_slots, (__bridge const void *)d); d->slot = -1;
+     controller_pro_changed();
+     d->input = (steam_state){0}; d->quit_buttons=0;
+-    if (d->s2 || d->jc1 || d->generic) controller_sink(g_merge ? 0 : slot, NULL);
++    if (d->phone || d->s2 || d->jc1 || d->generic) controller_sink(g_merge ? 0 : slot, NULL);
+     if (d->generic) d->generic->sink = 0;
+     if (g_merge) controller_merge_haptics(); else dm_haptics_apple_controller(slot, nil);
+     if (g_merge) controller_publish(d); else dm_pad_set_player(slot, 0, 0, 0, 0, 0);
+@@ -642,8 +661,82 @@
+     g_s2_cap_held = s2_capture_down();
+     DMController *d=controller_for_s2(pad); if(!d) return;
+     controller_disconnect(d); d->s2=NULL; [g_devices removeObject:d]; controller_panel_refresh();
++    controller_notify_count();
++}
++// Wireless phone virtual gamepads (pad_phone_mac.h): shares g_slots with physical Bluetooth/USB controllers,
++// supports Pro / single Joy-Con / dual Joy-Con, 6-axis IMU, HD rumble callback, and live player reordering.
++static DMController *controller_for_phone(phone_pad *pad) {
++    for(DMController *d in g_devices) if(d->phone==pad) return d;
++    return nil;
++}
++static int phonepad_player(phone_pad *pad) {
++    DMController *d=controller_for_phone(pad);
++    return g_merge ? 0 : d ? d->slot : -1;
++}
++static int phonepad_blocked(void) { return !g_focus; }
++static void phonepad_read(phone_pad *pad) {
++    DMController *d=controller_for_phone(pad); if(!d) return;
++    NSString *name=@(pad->name);
++    if(![d.name isEqual:name]) { d.name=name; controller_panel_refresh(); }
++    if(controller_listening()) front_home_poll();
++    if(!phonepad_blocked()) {
++        int cap = phone_capture_down();
++        if(cap && !g_phone_cap_held) front_mac_screenshot_take();
++        g_phone_cap_held = cap;
++    }
++    d->input=(steam_state){.buttons=(uint32_t)pad->buttons,.lx=pad->lx,.ly=pad->ly,.rx=pad->rx,.ry=pad->ry};
++    if(d->slot<0 && g_press_to_join && !pad->buttons) return;
++    controller_connect(d);
++    if(d->slot>=0) {
++        if(!g_merge) controller_route_haptics(d, d->slot);
++        controller_publish(d);
++    }
++}
++static int phonepad_attach(phone_pad *pad) {
++    DMController *d=[DMController new]; d->phone=pad;
++    d.name=@(pad->name); d.model=@"Wireless / PhonePad";
++    controller_load_map(d); [g_devices addObject:d];
++    controller_connect(d);
++    if(d->slot<0) { d->phone=NULL; [g_devices removeObject:d]; controller_panel_refresh(); controller_notify_count(); return 0; }
+     controller_notify_count();
++    return 1;
+ }
++static void phonepad_detach(phone_pad *pad) {
++    g_phone_cap_held = phone_capture_down();
++    DMController *d=controller_for_phone(pad); if(!d) return;
++    controller_disconnect(d); d->phone=NULL; [g_devices removeObject:d]; controller_panel_refresh();
++    controller_notify_count();
++}
++static void phonepad_reorder(phone_pad *pad, int preferred_slot) {
++    DMController *d=controller_for_phone(pad); if(!d || g_merge) return;
++    if(preferred_slot < 0 || preferred_slot >= DM_PLAYERS || d->slot == preferred_slot) return;
++    int old_slot = d->slot;
++    // Swap if another controller currently occupies preferred_slot
++    DMController *other = nil;
++    for(DMController *x in g_devices) if(x != d && x->slot == preferred_slot) { other = x; break; }
++    if(old_slot >= 0) {
++        controller_sink(old_slot, NULL);
++        dm_pad_set_player(old_slot, 0, 0, 0, 0, 0);
++        dm_motion_clear_hid(old_slot);
++        dm_motion_clear_joy(old_slot, 0); dm_motion_clear_joy(old_slot, 1);
++        pad_slot_free(&g_slots, (__bridge const void *)d);
++    }
++    if(other && old_slot >= 0) {
++        controller_sink(preferred_slot, NULL);
++        dm_pad_set_player(preferred_slot, 0, 0, 0, 0, 0);
++        dm_motion_clear_hid(preferred_slot);
++        dm_motion_clear_joy(preferred_slot, 0); dm_motion_clear_joy(preferred_slot, 1);
++        pad_slot_free(&g_slots, (__bridge const void *)other);
++        other->slot = pad_slot_take_preferred(&g_slots, (__bridge const void *)other, other.name.UTF8String, old_slot);
++        controller_route_haptics(other, other->slot);
++        if(other->phone) dm_phone_pad_sync(other->phone);
++    }
++    d->slot = pad_slot_take_preferred(&g_slots, (__bridge const void *)d, d.name.UTF8String, preferred_slot);
++    if(d->slot >= 0) controller_route_haptics(d, d->slot);
++    dm_pad_players(pad_slot_mask(&g_slots));
++    controller_panel_refresh();
++    front_cp_poll();
++}
+ // Original Joy-Cons (pad_jc1_mac.h): the shared registry owns the slot, the mapping and the focus gate. A pad is one Joy-Con or a left and a right one, and a player from its first
+ // button press (as a raw HID pad, with or without DM_PAD_PRESS_TO_JOIN). The transport sends the npad states and the motion to the game itself (dm_joy_set, dm_motion_set_joy,
+ // dm_motion_set_hid), and its rumble is the sink dm_jc1_rumble (controller_sink).
+@@ -1248,7 +1341,7 @@
+             controller_pad_lights(d.controller, -1);
+             int slot = d->slot;
+             d->slot = -1;
+-            if (d->s2 || d->jc1 || d->generic) controller_sink(slot, NULL);
++            if (d->phone || d->s2 || d->jc1 || d->generic) controller_sink(slot, NULL);
+             dm_haptics_apple_controller(slot, nil);
+             dm_pad_set_player(slot, 0, 0, 0, 0, 0);
+         }
+@@ -1271,6 +1364,7 @@
+     if (g_kbd_own) pad_slot_take(&g_slots, &g_kbd_own_owner, "keyboard");
+     g_press_to_join = 1;
+     for (jc1_pad *p = g_jc1_pads; p; p = p->next) jc1_pad_sync(p);
++    for (phone_pad *p = dm_phone_pads(); p; p = p->next) dm_phone_pad_sync(p);
+     dm_pad_players(pad_slot_mask(&g_slots));
+     controller_panel_refresh();
+     front_cp_poll();
+@@ -1319,6 +1413,8 @@
+     gippad_start();
+     static const dm_switch2_front s2front={s2pad_attach,s2pad_detach,s2pad_read,s2pad_player,s2pad_blocked};
+     dm_switch2_start(&s2front);
++    static const dm_phone_front phonefront={phonepad_attach,phonepad_detach,phonepad_read,phonepad_player,phonepad_blocked,phonepad_reorder};
++    dm_phone_start(&phonefront);
+     dm_motion_pro_start(controller_pro_changed, pro_gc_sticks, pro_stick_changed);
+     dm_motion_pro_active(g_focus);
+     GCController.shouldMonitorBackgroundEvents = (g_pad_bg && g_focus) ? YES : NO;

@@ -1,0 +1,24 @@
+--- a/dm/host/pad_slots.h
++++ b/dm/host/pad_slots.h
+@@ -59,3 +59,21 @@
+     uint32_t m = 0; for (int i = 0; i < DM_PLAYERS; i++) if (s->owner[i]) m |= 1u << i;
+     return m;
+ }
++// Take a specific preferred slot if free (used by wireless phone pads when the host assigns P1..P8), else fall back to pad_slot_take.
++static int pad_slot_take_preferred(pad_slots *s, const void *owner, const char *name, int preferred) {
++    int cur = pad_slot_of(s, owner);
++    if (cur >= 0) {
++        if (preferred < 0 || preferred >= DM_PLAYERS || cur == preferred || s->owner[preferred]) return cur;
++        s->owner[cur] = NULL;
++        s->owner[preferred] = owner;
++        snprintf(s->last[preferred], sizeof s->last[preferred], "%s", name ? name : "");
++        return preferred;
++    }
++    if (!owner) return -1;
++    if (preferred >= 0 && preferred < DM_PLAYERS && !s->owner[preferred]) {
++        s->owner[preferred] = owner;
++        snprintf(s->last[preferred], sizeof s->last[preferred], "%s", name ? name : "");
++        return preferred;
++    }
++    return pad_slot_take(s, owner, name);
++}

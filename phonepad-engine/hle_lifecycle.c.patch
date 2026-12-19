@@ -1,0 +1,18 @@
+--- a/dm/host/hle_lifecycle.c
++++ b/dm/host/hle_lifecycle.c
+@@ -101,6 +101,7 @@
+ __attribute__((weak)) void dm_haptics_apple_shutdown(void) {}
+ __attribute__((weak)) void dm_haptics_apple_teardown(void) {}
+ __attribute__((weak)) void dm_switch2_teardown(void) {}
++__attribute__((weak)) void dm_phone_teardown(void) {}
+ __attribute__((weak)) void dm_codec_video_stop_all(void) {}
+ __attribute__((weak)) void dm_codec_video_teardown_post(void) {}
+ __attribute__((weak)) void dm_cheats_teardown(void) {}
+@@ -144,6 +145,7 @@
+     dm_audio_stop_all();
+     dm_haptics_apple_teardown();
+     dm_switch2_teardown();
++    dm_phone_teardown();
+     dm_audren_teardown_post();
+     dm_sf_teardown();
+     dm_irs_teardown();

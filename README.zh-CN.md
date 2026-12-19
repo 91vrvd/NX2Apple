@@ -48,6 +48,26 @@ https://github.com/user-attachments/assets/2b431fe0-94ed-4692-81a7-f4023a65a3b0
 
 ---
 
+## 📱 本 Fork 新增功能（无线手机手柄 + 蓝牙 Joy-Con 兼容修复）
+
+> 本仓库 Fork 自 **[LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)**（底层引擎 **[seedds/nxnative](https://github.com/seedds/nxnative)**），在完整保留原项目全部功能、Dark Glass 界面与游戏兼容性的基础上，新增了以下独立模块与修复：
+
+<img src="frontend/screenshots/phonepad-center.jpg" width="100%" alt="NX2Apple 手机无线手柄中心">
+
+1. **手机无线手柄模块（引擎级原生虚拟手柄，非键盘映射）**
+   - **扫码即玩、零安装、纯局域网直连**：在 Mac 启动器顶栏新增「手机无线手柄中心」，iPhone / iPad Safari 与 Android Chrome 扫码即变原生 Switch 手柄（支持 **Switch Pro / 左 Joy-Con / 右 Joy-Con / 双 Joy-Con**），最多支持 **8 人本地同机**，并与实体蓝牙 / USB 手柄自由混接。
+   - **双协议 + 纯内存零弹窗 TLS**：同时提供 HTTP/WS（`:26759` 免证书 1 秒开玩）与 HTTPS/WSS（`:26760` 本地 ECDSA CA + iOS `.mobileconfig` 一键信任开启六轴陀螺仪），并支持个人域名自定义 PEM 证书；采用 `kSecImportToMemoryOnly` 纯内存加载，**0 次 macOS 钥匙串密码弹窗**。
+   - **完整六轴体感与实时测试仪**：手机陀螺仪/加速度计直接接入 `nxnative` 内置 Mahony 姿态融合管线（支持完整六轴、方向盘、体感瞄准、挥动触发与静止零漂校准）；Mac 端内置实时按键、双摇杆与六轴数据测试仪。
+   - **左侧双主控 + 9 套模板 + 可拖动布局编辑器**：左侧同时配备 **64° 宽主方向固定十字键 + 360° 模拟摇杆**（支持一键「十字⇄摇杆」互换）；支持 9 套手柄模板、iOS 17.4+ 按键 Taptic Engine 轻触震感、防双击放大与 PWA 真全屏；编辑器面板可自由拖动/折叠、自动缓存并支持**双端实时更改已连手机的内置按键与模板**。
+2. **蓝牙副厂 `Joy-Con (L)` 识别与防漂移补丁**（`phonepad-engine/pad_jc1_mac.h.patch`）
+   - 优先按蓝牙产品名 `(L)` / `(R)` 识别左右手，解决副厂 `Joy-Con (L)` 误报 PID `0x2007` 导致连上后无法操作的问题；
+   - 针对硬件摇杆零点严重偏移的副厂手柄，加入连接后 0.5 秒静止自动回中校准与 15% 防漂移径向死区，并限制无 IMU 手柄握手重试次数。
+3. **Xcode / macOS 26.4 SDK 编译兼容小修**（`HomeButtonSettings.swift` 补齐 `#if compiler(>=6.4)` 条件编译保护）。
+
+👉 完整架构说明、构建部署步骤、引擎打补丁方式与能力支持矩阵请查看 **[PHONEPAD_README.md](PHONEPAD_README.md)**。
+
+---
+
 ## 这是什么
 
 NX2Apple 用你自己导出的游戏文件，在你的 Mac 和 iPhone 上运行 Nintendo Switch 游戏。它不是模拟器：

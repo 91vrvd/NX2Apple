@@ -48,6 +48,25 @@ Every release is in the [changelog](CHANGELOG.md).
 
 ---
 
+## 📱 Fork Additions: Wireless Phone Gamepad & Joy-Con Compatibility
+
+> This repository is a fork of **[LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)** (powered by **[seedds/nxnative](https://github.com/seedds/nxnative)**). While keeping all upstream features, UI design, and game compatibility intact, this fork adds:
+
+<img src="frontend/screenshots/phonepad-center.jpg" width="100%" alt="NX2Apple Wireless Phone Gamepad Center">
+
+1. **Wireless Phone Gamepad Module (Engine-Level Native Virtual Controller — Not Keyboard Simulation)**
+   - **Scan QR & Play on LAN (No App Install, No Public Relay)**: Adds a **Wireless Phone Gamepad Center** to the macOS launcher. iPhone/iPad Safari and Android Chrome scan a QR code to join directly as native Switch controllers (**Pro Controller / Left Joy-Con / Right Joy-Con / Dual Joy-Con**), sharing the engine's 8-player `g_slots` registry with physical Bluetooth/USB controllers.
+   - **Dual-Stack Server & Zero-Keychain-Popup Local TLS**: Serves plain HTTP/WS (`:26759`, zero-cert instant play) alongside local HTTPS/WSS (`:26760`, auto-generated RFC 5280 ECDSA Root CA + one-tap iOS `.mobileconfig` for offline 6-axis gyro) plus optional custom domain PEM certificates. Loads TLS identity strictly in memory (`kSecImportToMemoryOnly`) — **zero macOS Login Keychain popups**.
+   - **6-Axis IMU Motion & Live Telemetry Tester**: Streams 44-byte binary input frames + 6-axis accelerometer/gyroscope directly into `nxnative`'s Mahony fusion pipeline (`dm_motion_set_hid` / `dm_motion_set_joy`), supporting full six-axis, racing wheel tilt, gyro aim, shake gestures, HD rumble loopback, and a live Mac button/stick/IMU tester.
+   - **Dual Left Controls, 9 Presets, Draggable Editor & Live Re-mapping**: Combines a 64° wide-cardinal fixed D-Pad with a full-speed analog stick (with one-tap swap), anti-zoom/anti-pinch locks, standalone PWA manifest, iOS 17.4+ Taptic Engine tap haptics + Android vibration, freely draggable/collapsible visual editor with auto-cache & Mac inheritance, and **live Mac ↔ Phone template/button switching** without disconnecting.
+2. **Third-Party Bluetooth `Joy-Con (L)` Fix & Auto Stick Recentering** (`phonepad-engine/pad_jc1_mac.h.patch`)
+   - Prioritizes `(L)` / `(R)` in the HID product name over misreported PID `0x2007` so third-party `Joy-Con (L)` units work out of the box; caps sensor handshake retries for IMU-less clones; adds automatic 0.5s resting stick zero-point recentering with a 15% anti-drift radial deadzone.
+3. **macOS 26.4 SDK Build Guard**: Wraps `GCControllerHomeButtonSettingsManager` in `HomeButtonSettings.swift` with `#if compiler(>=6.4)` so the launcher builds cleanly on Xcode 26.4 SDK.
+
+👉 Full architecture, build steps, `nxnative` patch instructions, and feature matrix: **[PHONEPAD_README.md](PHONEPAD_README.md)** (Chinese).
+
+---
+
 ## What NX2Apple is
 
 NX2Apple runs Nintendo Switch games on your Mac and iPhone from your own game dumps. It is not an
