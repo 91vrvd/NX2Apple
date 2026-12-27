@@ -1,3 +1,16 @@
+<!-- 91VRVD-FORK-HEADER -->
+<div align="center">
+
+**NX2Apple 增强版（91vrvd Fork）**
+
+基于上游 [LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)（MIT）的增强分支，新增**局域网手机无线手柄**（扫码直连 / 六轴体感 / 自定义布局 / 8 人混接）与**副厂 Joy-Con (L) 兼容修复**。
+
+[查看本分支新增功能（FORK.md）](docs/FORK.md) · [手机无线手柄使用说明](PHONEPAD_README.md) · [问题反馈（本仓库 Issues）](https://github.com/91vrvd/NX2Apple/issues)
+
+</div>
+
+---
+
 <div align="center">
 
 <picture>
