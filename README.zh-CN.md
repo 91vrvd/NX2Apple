@@ -1,3 +1,18 @@
+<!-- 91VRVD-FORK-HEADER -->
+<div align="center">
+
+**NX2Apple 增强版（91vrvd Fork）**
+
+基于上游 [LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)（MIT）的增强分支 · 无需命令行即可在 macOS/Windows 构建并在 iPhone/Mac 原生运行 Switch 游戏。
+
+**本分支功能一览**：完整保留上游原生构建启动能力，并额外聚集了 **局域网手机无线手柄（iOS Safari / Android Chrome 扫码直连、免装 App、Switch Pro / 左 / 右 / 双 Joy-Con 四模式、六轴 IMU 体感与 HD 震动、最多 8 人与实体手柄混接、十字键+摇杆双左控、9 套预设与拖拽自定义布局、内存级本地 HTTPS 防弹窗）** 以及 **副厂蓝牙 Joy-Con (L) 识别与摇杆自动回中修复**。
+
+[查看本分支新增功能（FORK.md）](docs/FORK.md) · [手机无线手柄使用说明](PHONEPAD_README.md) · [问题反馈（本仓库 Issues）](https://github.com/91vrvd/NX2Apple/issues)
+
+</div>
+
+---
+
 <div align="center">
 
 <picture>

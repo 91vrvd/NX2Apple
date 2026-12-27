@@ -2,7 +2,9 @@
 
 > 语言切换：**中文** · [返回仓库主页](../README.md) · [手机无线手柄完整指南](../PHONEPAD_README.md)
 
-本仓库是基于上游 **[LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)** 的个人增强分支，保留上游同步能力（`sync-upstream.yml`），并在不破坏上游结构的前提下新增以下能力：
+## 功能一览
+
+本分支在保留上游 **[LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)** 完整原生构建、iPhone/Mac 启动与 `sync-upstream.yml` 同步能力的基础上，聚集了：**局域网手机无线手柄**（iOS Safari / Android Chrome 扫码免装直连、Switch Pro 与左/右/双 Joy-Con 四模式、六轴 IMU 体感与 HD 震动、最多 8 人与实体手柄混接、双左控、9 套预设与拖拽自定义布局、内存级本地 HTTPS 防弹窗）以及 **副厂蓝牙 Joy-Con (L) 识别与摇杆自动回中兼容修复**。
 
 ## 本分支新增内容
 
