@@ -359,11 +359,6 @@ class Model(QObject):
         self.needs_replace_old_img_reminder = False
         self.updated_img_path = ''
         self.target = 'ios'   # 'ios' (an IPA) or 'mac-app' (a double-clickable Mac app; macOS only)
-        raw_bc_on_cpu = self.settings.value('bcOnCPU', False)
-        if isinstance(raw_bc_on_cpu, str):
-            self.bc_on_cpu = raw_bc_on_cpu.strip().lower() in ('1', 'true', 'yes', 'on')
-        else:
-            self.bc_on_cpu = bool(raw_bc_on_cpu)
         raw_fetch_cheats = self.settings.value('autoFetchCheats', True)
         if isinstance(raw_fetch_cheats, str):
             self.auto_fetch_cheats = raw_fetch_cheats.strip().lower() not in ('0', 'false', 'no', 'off')
@@ -645,7 +640,6 @@ class Model(QObject):
                 ipa_kind=self.ipa_kind,
                 separate_romfs=self.separate_romfs,
                 upstream=self.build_upstream,
-                bc_on_cpu=self.bc_on_cpu,
                 auto_fetch_cheats=self.auto_fetch_cheats,
             )
         if not self.base_path:
@@ -671,7 +665,6 @@ class Model(QObject):
             ipa_kind=self.ipa_kind,
             separate_romfs=self.separate_romfs,
             upstream=self.build_upstream,
-            bc_on_cpu=self.bc_on_cpu,
             auto_fetch_cheats=self.auto_fetch_cheats,
         )
 
@@ -693,7 +686,6 @@ class Model(QObject):
                 ipa_kind=self.ipa_kind,
                 separate_romfs=self.separate_romfs,
                 upstream=self.build_upstream,
-                bc_on_cpu=self.bc_on_cpu,
                 auto_fetch_cheats=self.auto_fetch_cheats,
                 keys_path=self.keys_path,
                 batch_id=batch_id,
@@ -721,7 +713,6 @@ class Model(QObject):
         self.build_upstream = entry.upstream
         self.target = entry.target
         self.ipa_kind = entry.ipa_kind
-        self.bc_on_cpu = entry.bc_on_cpu
         self.out_dir = entry.out_dir
 
         if entry.is_game_folder:
@@ -934,14 +925,6 @@ class Model(QObject):
         except OSError:
             return False
         return "'--romfs'" in text or '"--romfs"' in text
-
-    def set_bc_on_cpu(self, enabled: bool) -> None:
-        val = bool(enabled)
-        self.bc_on_cpu = val
-        try:
-            self.settings.setValue('bcOnCPU', val)
-        except Exception:
-            pass
 
     def set_separate_romfs(self, enabled: bool) -> None:
         val = bool(enabled)
@@ -3562,8 +3545,8 @@ class Model(QObject):
             except OSError:
                 vdirs = []
             for vd in vdirs:
-                cand = vd / 'RomFS.img'
-                if cand.is_file() and not cand.is_symlink() and cand.stat().st_size > 0:
+                cand = pbc.extracted_romfs_image(vd)
+                if cand is not None:
                     src_img = cand
                     break
         ipa_p = Path(ipa_path)
@@ -3612,8 +3595,11 @@ class Model(QObject):
         try:
             pbc.link_or_copy_file(src_img, dest_img)
             src_id = Path(f'{src_img}.id')
+            dest_id = Path(f'{dest_img}.id')
             if src_id.is_file():
-                pbc.link_or_copy_file(src_id, Path(f'{dest_img}.id'))
+                pbc.link_or_copy_file(src_id, dest_id)
+            else:
+                dest_id.unlink(missing_ok=True)
             return str(dest_img)
         except OSError:
             return str(src_img)
@@ -4022,12 +4008,10 @@ class Model(QObject):
                         Path(work_dir).mkdir(parents=True, exist_ok=True)
                         env_file = Path(work_dir, '_env.txt')
                         env_file.write_text(
-                            ios_env_file_text(self.lang, bc_on_cpu=self.bc_on_cpu),
+                            ios_env_file_text(self.lang),
                             encoding='utf-8',
                         )
                         args += ['--env-file', str(env_file)]
-                        if self.bc_on_cpu:
-                            self.log(self.t('msg.bcOn') + '\n')
                     except OSError as e:
                         self.log(self.t('msg.bcEnvFailed', str(e)) + '\n')
 
@@ -4736,12 +4720,10 @@ class Model(QObject):
                 Path(self.effective_work_dir).mkdir(parents=True, exist_ok=True)
                 env_file = Path(self.effective_work_dir, '_env.txt')
                 env_file.write_text(
-                    ios_env_file_text(self.lang, bc_on_cpu=self.bc_on_cpu),
+                    ios_env_file_text(self.lang),
                     encoding='utf-8',
                 )
                 args += ['--env-file', str(env_file)]
-                if self.bc_on_cpu:
-                    self.log(self.t('msg.bcOn') + '\n')
             except OSError as e:
                 self.log(self.t('msg.bcEnvFailed', str(e)) + '\n')
 
@@ -6361,7 +6343,9 @@ class Model(QObject):
         if work and extract.is_dir():
             for d in sorted(extract.iterdir()):
                 if d.is_dir() and d.name.startswith('v') and (
-                        (d / 'RomFS').is_dir() or (d / 'RomFS.img').is_file()):
+                        (d / 'RomFS').is_dir()
+                        or (d / 'RomFS.defaults.img').is_file()
+                        or (d / 'RomFS.img').is_file()):
                     try:
                         versions.append((int(d.name[1:]), d))
                     except ValueError:
@@ -6436,7 +6420,19 @@ class Model(QObject):
 
             if versions:
                 ver_dir = versions[-1][1]
-                romfs_img = ver_dir / 'RomFS.img'
+                manifest_id = ''
+                if work:
+                    fw_root = Path(work, 'shell-framework')
+                    if fw_root.is_dir():
+                        for mf in sorted(fw_root.glob('DmGame*.framework/game.manifest.json')):
+                            try:
+                                raw_id = json.loads(mf.read_text(encoding='utf-8')).get('romfs_identity', '')
+                                if isinstance(raw_id, str) and raw_id.strip():
+                                    manifest_id = raw_id.strip()
+                                    break
+                            except (OSError, ValueError):
+                                continue
+                romfs_img = pbc.extracted_romfs_image(ver_dir, expected_identity=manifest_id) or (ver_dir / 'RomFS.img')
                 romfs = str(ver_dir / 'RomFS')
                 id_src = Path(f'{romfs_img}.id')
                 id_dst = Path(f'{out_img}.id')

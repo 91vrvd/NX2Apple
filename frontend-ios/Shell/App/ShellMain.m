@@ -29,6 +29,8 @@
 #include <unistd.h>
 #include "SegSnap.h"
 #include "ShellEngine.h"
+#include "ShellMetalHud.h"
+#include "ShellPictureStretch.h"
 #include "ShellOrientation.h"
 
 _Static_assert(DM_SHELL_ORIENT_PORTRAIT == UIInterfaceOrientationMaskPortrait, "Portrait mask mismatch");
@@ -604,110 +606,105 @@ const char *dm_shell_start_game(const char *const *keys, const char *const *valu
     return NULL;
 }
 
-// Picture: Stretch (DM_PICTURE_FIT=stretch). The engine draws Fit: on current engines front_ios.m sizes the game's Metal
-// view itself to the centered 16:9 aspect-fit rectangle inside its superview, whereas older engines kept the Metal view
-// full-screen and letterboxed inside Metal. Stretch scales the Metal view non-uniformly so that fitted 16:9 picture covers
-// the whole landscape container without cropping. Overlays (touch controls, menus) stay unscaled.
+// Picture: Stretch (DM_PICTURE_FIT=stretch). The engine draws Fit: on current engines front_ios.m sizes the game's
+// clip wrapper (`gameClip`, clipsToBounds=YES) and Metal view to the centered 16:9 aspect-fit rectangle inside the root
+// view, whereas older engines kept the Metal view directly under the root view. Stretch scales the clip wrapper (when
+// present) or the Metal view directly against the root view so the fitted picture covers the full landscape screen
+// without cropping. Sibling overlays (touch controls, menus) stay unscaled.
 // Portrait, split/Duo half-open layouts, off-center layouts and Custom viewport (DM_VIEWPORT_CUSTOM=1) keep their own frame.
 static UIView *shell_find_metal_view(UIView *v) {
     if ([v.layer isKindOfClass:[CAMetalLayer class]]) return v;
     for (UIView *sub in v.subviews) { UIView *m = shell_find_metal_view(sub); if (m) return m; }
     return nil;
 }
-static CGFloat shell_parse_screen_aspect(const char *screenAspect, CGSize containerSize) {
-    if (!screenAspect || !*screenAspect || strcmp(screenAspect, "0") == 0) {
-        return 16.0 / 9.0;
+static UIView *shell_find_stretch_target(UIView *root) {
+    UIView *game = shell_find_metal_view(root);
+    if (!game) return nil;
+    UIView *parent = game.superview;
+    if (parent && parent != root && parent.superview == root) {
+        return parent;
     }
-    if (strcmp(screenAspect, "auto") == 0 || strcmp(screenAspect, "portrait-full") == 0) {
-        if (containerSize.width > 0 && containerSize.height > 0) {
-            CGFloat r = containerSize.width / containerSize.height;
-            if (r >= 0.85 && r < 1.77) return r;
-        }
-        return 16.0 / 9.0;
-    }
-    char *end = NULL;
-    double a = strtod(screenAspect, &end);
-    if (end != screenAspect && end && *end == '\0' && isfinite(a) && a >= 0.85 && a < 1.77) {
-        return (CGFloat)a;
-    }
-    return 16.0 / 9.0;
+    return game;
 }
-static CGAffineTransform shell_picture_stretch_transform(CGSize gameBounds, CGPoint gameCenter, CGSize containerSize,
-                                                         BOOL stretchEnabled, BOOL customViewport,
-                                                         const char *screenAspect) {
-    if (!stretchEnabled || customViewport) return CGAffineTransformIdentity;
-    if (containerSize.width <= containerSize.height || containerSize.height <= 0) return CGAffineTransformIdentity;
-    if (gameBounds.width <= 0 || gameBounds.height <= 0) return CGAffineTransformIdentity;
-    // Leave split / Duo half-open / off-center layouts alone so Stretch only covers centered fullscreen landscape play.
-    if (fabs(gameCenter.x - containerSize.width * 0.5) > 2.0 ||
-        fabs(gameCenter.y - containerSize.height * 0.5) > 2.0) {
-        return CGAffineTransformIdentity;
-    }
-    if (gameBounds.width < containerSize.width * 0.98 && gameBounds.height < containerSize.height * 0.98) {
-        return CGAffineTransformIdentity;
-    }
-    BOOL fillsContainer = (gameBounds.width >= containerSize.width - 1.0 &&
-                           gameBounds.height >= containerSize.height - 1.0);
-    CGFloat fw = gameBounds.width;
-    CGFloat fh = gameBounds.height;
-    if (fillsContainer) {
-        // Older engines keep the Metal view full-screen and letterbox inside Metal; modern engines under DM_SCREEN_ASPECT
-        // can also fill a taller container directly, in which case the parsed aspect matches containerSize and stays Identity.
-        CGFloat aspect = shell_parse_screen_aspect(screenAspect, containerSize);
-        fh = gameBounds.width / aspect;
-        if (fh > gameBounds.height) {
-            fh = gameBounds.height;
-            fw = gameBounds.height * aspect;
-        }
-    }
-    if (fw <= 0 || fh <= 0) return CGAffineTransformIdentity;
-    CGFloat sx = containerSize.width / fw;
-    CGFloat sy = containerSize.height / fh;
-    if (!isfinite(sx) || !isfinite(sy) || sx < 0.99 || sy < 0.99 || sx > 4.0 || sy > 4.0) {
-        return CGAffineTransformIdentity;
-    }
-    if (fabs(sx - 1.0) < 0.005 && fabs(sy - 1.0) < 0.005) return CGAffineTransformIdentity;
-    return CGAffineTransformMakeScale(sx, sy);
+static CGAffineTransform shell_picture_stretch_transform(CGSize targetBounds, CGPoint targetCenter, CGSize containerSize,
+                                                         BOOL stretchEnabled, BOOL customViewport) {
+    dm_stretch_scale_t sc = dm_shell_picture_stretch_scale(
+        (dm_stretch_size_t){ targetBounds.width, targetBounds.height },
+        (dm_stretch_point_t){ targetCenter.x, targetCenter.y },
+        (dm_stretch_size_t){ containerSize.width, containerSize.height },
+        stretchEnabled ? true : false,
+        customViewport ? true : false
+    );
+    if (fabs(sc.sx - 1.0) < 0.005 && fabs(sc.sy - 1.0) < 0.005) return CGAffineTransformIdentity;
+    // Align the scaled view to the exact container center so floor() in dm_aspect_fit never leaves a 1 pt edge gap.
+    CGFloat tx = containerSize.width * 0.5 - targetCenter.x;
+    CGFloat ty = containerSize.height * 0.5 - targetCenter.y;
+    return CGAffineTransformMake((CGFloat)sc.sx, 0, 0, (CGFloat)sc.sy, tx, ty);
 }
 static NSTimer *g_stretch_timer;
+static __weak UIView *g_stretch_target;
 static CGAffineTransform g_stretch_set;   // the last transform this code set (zero before the first)
 static CGSize g_stretch_container;
+static CGSize g_stretch_bounds;
+static void shell_reset_stretch_state(void) {
+    UIView *prev = g_stretch_target;
+    if (prev && !CGAffineTransformIsIdentity(prev.transform) && CGAffineTransformEqualToTransform(prev.transform, g_stretch_set)) {
+        prev.transform = CGAffineTransformIdentity;
+    }
+    g_stretch_target = nil;
+    g_stretch_set = CGAffineTransformIdentity;
+    g_stretch_container = CGSizeZero;
+    g_stretch_bounds = CGSizeZero;
+}
 static void shell_apply_picture_stretch(UIWindow *window) {
-    UIView *game = shell_find_metal_view(window.rootViewController.view ?: window);
-    if (!game) return;
-    // An engine that draws Stretch itself (seedds/nxnative: front_ios.m scales its game view) owns the transform: leave it alone
-    if (!CGAffineTransformIsIdentity(game.transform) && !CGAffineTransformEqualToTransform(game.transform, g_stretch_set)) return;
-    UIView *container = game.superview ?: window;
+    UIView *root = window.rootViewController.view ?: window;
+    UIView *target = shell_find_stretch_target(root);
+    if (!target) return;
+    if (g_stretch_target && g_stretch_target != target) {
+        shell_reset_stretch_state();
+    }
+    // An engine that draws Stretch itself (seedds/nxnative: front_ios.m scales its game view) owns the transform: leave it alone.
+    if (!CGAffineTransformIsIdentity(target.transform) && !CGAffineTransformEqualToTransform(target.transform, g_stretch_set)) return;
+    UIView *container = target.superview ?: window;
+    if (CGAffineTransformIsIdentity(target.transform)) {
+        [container layoutIfNeeded];
+    }
     CGSize cs = container.bounds.size;
-    // If container size changed while our non-identity transform was active, reset to Identity first so UIKit lays out
-    // front_ios.m's `self.game.frame = layout.game` cleanly without transform distortion.
-    if (!CGAffineTransformIsIdentity(game.transform) &&
-        (fabs(cs.width - g_stretch_container.width) > 1.0 || fabs(cs.height - g_stretch_container.height) > 1.0 ||
-         game.bounds.size.width > cs.width + 1.0 || game.bounds.size.height > cs.height + 1.0)) {
-        game.transform = CGAffineTransformIdentity;
+    // If container size changed or front_ios.m reassigned target.frame while our non-identity transform was active,
+    // reset to Identity first so UIKit lays out `gameClip.frame = layout.gameClip` cleanly without transform distortion.
+    if (dm_shell_stretch_needs_relayout(
+            !CGAffineTransformIsIdentity(target.transform),
+            (dm_stretch_size_t){ target.bounds.size.width, target.bounds.size.height },
+            (dm_stretch_size_t){ cs.width, cs.height },
+            (dm_stretch_size_t){ g_stretch_bounds.width, g_stretch_bounds.height },
+            (dm_stretch_size_t){ g_stretch_container.width, g_stretch_container.height })) {
+        target.transform = CGAffineTransformIdentity;
         g_stretch_set = CGAffineTransformIdentity;
         g_stretch_container = CGSizeZero;
+        g_stretch_bounds = CGSizeZero;
         [container setNeedsLayout];
         [container layoutIfNeeded];
         cs = container.bounds.size;
     }
     const char *fit = getenv("DM_PICTURE_FIT");
     const char *custom = getenv("DM_VIEWPORT_CUSTOM");
-    const char *screenAspect = getenv("DM_SCREEN_ASPECT");
     BOOL stretchOn = (fit && strcmp(fit, "stretch") == 0);
     BOOL customOn = (custom && atoi(custom) != 0);
-    CGAffineTransform want = shell_picture_stretch_transform(game.bounds.size, game.center, cs, stretchOn, customOn, screenAspect);
-    if (!CGAffineTransformEqualToTransform(game.transform, want)) {
-        game.transform = want; g_stretch_set = want;
+    CGSize tb = target.bounds.size;
+    CGAffineTransform want = shell_picture_stretch_transform(tb, target.center, cs, stretchOn, customOn);
+    if (!CGAffineTransformEqualToTransform(target.transform, want)) {
+        target.transform = want;
+        g_stretch_target = CGAffineTransformIsIdentity(want) ? nil : target;
+        g_stretch_set = want;
         g_stretch_container = CGAffineTransformIsIdentity(want) ? CGSizeZero : cs;
+        g_stretch_bounds = CGAffineTransformIsIdentity(want) ? CGSizeZero : tb;
         fprintf(stderr, "shell: picture %s (scale %.3f x %.3f)\n", CGAffineTransformIsIdentity(want) ? "as drawn" : "stretched", want.a, want.d);
     }
 }
 static void shell_disarm_picture_stretch(void) {
     [g_stretch_timer invalidate];
     g_stretch_timer = nil;
-    g_stretch_set = CGAffineTransformIdentity;
-    g_stretch_container = CGSizeZero;
+    shell_reset_stretch_state();
 }
 static void shell_arm_picture_stretch(UIWindow *window) {
     shell_disarm_picture_stretch();
@@ -718,6 +715,17 @@ static void shell_arm_picture_stretch(UIWindow *window) {
         shell_apply_picture_stretch(w);
     }];
     shell_apply_picture_stretch(window);
+}
+
+__attribute__((used, visibility("default")))
+void dm_shell_refresh_picture_stretch(void) {
+    dispatch_block_t work = ^{
+        if (!g_boot_ok) return;
+        UIWindow *window = shell_key_window();
+        if (window) shell_apply_picture_stretch(window);
+    };
+    if ([NSThread isMainThread]) work();
+    else dispatch_async(dispatch_get_main_queue(), work);
 }
 
 void dm_shell_present_game(void) {
@@ -805,15 +813,96 @@ static NSURL *shell_pick_launch_url(NSSet<UIOpenURLContext *> *contexts) {
 - (void)sceneDidBecomeActive:(UIScene *)s { (void)s; g_app_resigned = 0; if (g_boot_ok) [ShellLibrary gameDidResume]; shell_sync_focus(); }
 @end
 
-// The performance HUD (the per-game setting DM_METAL_HUD) needs MTL_HUD_ENABLED in the environment before Metal starts in this
-// process, and the library's views start it long before Play: set at Play it comes too late and the HUD stays off. So the shell turns
-// Metal's HUD on for every start, here before UIApplicationMain, and the game's own setting decides at Play: front_ios.m sets the game
-// layer's developerHUDProperties mode to default, or with DM_HUD_PER_LAYER to disabled. A change of the setting in the library applies
-// at the next Play, as every other setting does (verified on an iPhone 2026-10-30: on and off in one start each, no HUD over the
-// library). MTL_HUD_HIDE_METALFX_METRICS stays unset, so the HUD shows MetalFX's rows (input and output size) while the Upscaling
-// setting MetalFX scales the picture.
+// Apple's libMTLHud hooks Metal when MTL_HUD_ENABLED is set before Metal initializes, and on iPadOS 26.2
+// keeping it armed while hidden leaks memory and degrades Metal 4 frame pacing (issue #1961). Only opt into
+// MTL_HUD_ENABLED + DM_HUD_PER_LAYER at launch when the shell default, a game's saved preference, or an env.txt
+// actually enables DM_METAL_HUD, matching the standalone app's opt-in policy in dm/ios/Sources/main.m.
+static int read_env_file_hud_state(NSString *path) {
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    if (!text) return -1;
+    return dm_shell_env_text_metal_hud(text.UTF8String);
+}
+
+static int read_game_pref_hud_state(NSString *titleID) {
+    NSArray<NSString *> *candidates = @[titleID, titleID.uppercaseString];
+    for (NSString *tid in candidates) {
+        NSString *suite = [@"dev.nx2apple.shell.game." stringByAppendingString:tid];
+        NSUserDefaults *ud = [[NSUserDefaults alloc] initWithSuiteName:suite];
+        id raw = [ud objectForKey:@"launcher.DM_METAL_HUD"];
+        if ([raw isKindOfClass:NSString.class]) {
+            return dm_shell_hud_value_state(((NSString *)raw).UTF8String);
+        }
+        if ([raw isKindOfClass:NSNumber.class]) {
+            return ((NSNumber *)raw).boolValue ? 1 : 0;
+        }
+    }
+    return -1;
+}
+
+static bool shell_any_game_requests_metal_hud(void) {
+    NSUserDefaults *shellUD = [[NSUserDefaults alloc] initWithSuiteName:@"shell-settings"];
+    id shellRaw = [shellUD objectForKey:@"performanceHUD"];
+    int shell_default = [shellRaw isKindOfClass:NSNumber.class] ? (((NSNumber *)shellRaw).boolValue ? 1 : 0) : -1;
+
+    NSString *docs = documents();
+    int shared_env = read_env_file_hud_state([docs stringByAppendingPathComponent:@"env.txt"]);
+
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSMutableDictionary<NSString *, NSString *> *frameworkPaths = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSString *> *gameDirPaths = [NSMutableDictionary dictionary];
+    NSMutableSet<NSString *> *titleIDs = [NSMutableSet set];
+
+    NSString *bundledDir = NSBundle.mainBundle.privateFrameworksPath;
+    NSString *hotDir = [docs stringByAppendingPathComponent:@"Frameworks"];
+    for (NSString *dir in @[bundledDir ?: @"", hotDir ?: @""]) {
+        if (dir.length == 0) continue;
+        for (NSString *entry in [fm contentsOfDirectoryAtPath:dir error:nil]) {
+            char tidBuf[128];
+            if (dm_shell_extract_framework_title_id(entry.UTF8String, tidBuf, sizeof(tidBuf))) {
+                NSString *tid = [NSString stringWithUTF8String:tidBuf];
+                NSString *key = tid.uppercaseString;
+                [titleIDs addObject:key];
+                frameworkPaths[key] = [dir stringByAppendingPathComponent:entry];
+            }
+        }
+    }
+
+    NSString *gamesDir = [docs stringByAppendingPathComponent:@"games"];
+    for (NSString *entry in [fm contentsOfDirectoryAtPath:gamesDir error:nil]) {
+        if ([entry hasPrefix:@"."] || entry.length == 0) continue;
+        BOOL isDir = NO;
+        NSString *full = [gamesDir stringByAppendingPathComponent:entry];
+        if ([fm fileExistsAtPath:full isDirectory:&isDir] && isDir) {
+            NSString *key = entry.uppercaseString;
+            [titleIDs addObject:key];
+            gameDirPaths[key] = full;
+        }
+    }
+
+    if (titleIDs.count == 0) {
+        return dm_shell_effective_hud_state(-1, -1, shell_default, shared_env, -1) == 1;
+    }
+
+    for (NSString *tid in titleIDs) {
+        int game_pref = read_game_pref_hud_state(tid);
+        NSString *gameDir = gameDirPaths[tid] ?: [gamesDir stringByAppendingPathComponent:tid];
+        NSString *gameEnvPath = [gameDir stringByAppendingPathComponent:@"env.txt"];
+        int game_env = read_env_file_hud_state(gameEnvPath);
+        NSString *fwPath = frameworkPaths[tid];
+        int fw_env = fwPath ? read_env_file_hud_state([fwPath stringByAppendingPathComponent:@"dm/env.txt"]) : -1;
+        if (dm_shell_effective_hud_state(game_pref, game_env, shell_default, shared_env, fw_env) == 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void metal_hud_per_layer(void) {
     if (getenv("MTL_HUD_ENABLED")) { fprintf(stderr, "shell: MTL_HUD_ENABLED given at launch, the HUD follows it\n"); return; }   // Xcode, devicectl: it wins
+    if (!shell_any_game_requests_metal_hud()) {
+        fprintf(stderr, "shell: Metal performance HUD off at launch (libMTLHud not loaded)\n");
+        return;
+    }
     setenv("MTL_HUD_ENABLED", "1", 1);
     setenv("DM_HUD_PER_LAYER", "1", 1);
     fprintf(stderr, "shell: Metal's HUD is ready, each game's Performance HUD setting turns it on at Play\n");

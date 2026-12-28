@@ -9,6 +9,7 @@ package struct PhonePadView: View {
     let games: [(titleID: String, name: String)]
     @State private var showCertQR = false
     @State private var showFallbackQR = false
+    @State private var partyMode = false
     @State private var copiedHint = false
     @State private var selectedTesterToken: String?
 
@@ -38,14 +39,30 @@ package struct PhonePadView: View {
     private var headerSection: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("手机无线手柄")
+                Text("局域网无线手柄中心")
                     .font(DS.Font.largeTitle)
                     .foregroundStyle(DS.Color.textPrimary)
-                Text("手机扫码即变 Switch Pro / Joy-Con（支持六轴体感、自定义布局与本地多人混接），数据纯局域网直连 Mac。")
+                Text("手机、平板或电脑浏览器扫码/打开即变原生 Switch Pro / Joy-Con（支持六轴体感、键鼠/实体手柄转发与 8 人混接）。")
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.textSecondary)
             }
             Spacer()
+            if store.running {
+                Button {
+                    partyMode.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: partyMode ? "rectangle.grid.1x2" : "tv.fill")
+                        Text(partyMode ? "退出大屏" : "客厅大屏扫码")
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.08))
+                    .foregroundStyle(DS.Color.textPrimary)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
             Button {
                 store.toggleService()
             } label: {
@@ -59,7 +76,7 @@ package struct PhonePadView: View {
                 .background(store.running ? LauncherPalette.danger.opacity(0.22) : LauncherPalette.cream)
                 .foregroundStyle(store.running ? LauncherPalette.danger : LauncherPalette.onCream)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(store.running ? LauncherPalette.danger.opacity(0.5) : .clear, lineWidth: 1))
+                .overlay(DSPill().strokeBorder(store.running ? LauncherPalette.danger.opacity(0.5) : .clear, lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
@@ -67,6 +84,27 @@ package struct PhonePadView: View {
 
     private var connectionCard: some View {
         CardGroup("扫码连接与网络配置", trailing: statusSummaryText) {
+            if partyMode && store.running {
+                VStack(spacing: 16) {
+                    let qrTarget = showCertQR ? store.iosCertProfileURL : (showFallbackQR ? store.fallbackHTTPURL : store.connectURL)
+                    PhonePadQRView(payload: qrTarget, size: 280)
+                    if store.requirePIN {
+                        Text("房间 PIN：\(store.roomPIN)")
+                            .font(.system(size: 28, weight: .bold, design: .monospaced))
+                            .foregroundStyle(DS.Color.textPrimary)
+                    }
+                    Text(store.connectURL)
+                        .font(.system(.callout, design: .monospaced))
+                        .foregroundStyle(DS.Color.textSecondary)
+                    HStack(spacing: 8) {
+                        qrSwitchChip("主二维码 (HTTPS)", active: !showCertQR && !showFallbackQR) { showCertQR = false; showFallbackQR = false }
+                        qrSwitchChip("HTTP 免证书", active: showFallbackQR) { showCertQR = false; showFallbackQR = true }
+                        qrSwitchChip("iOS 证书", active: showCertQR) { showFallbackQR = false; showCertQR = true }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 20)
+            } else {
             HStack(alignment: .top, spacing: 24) {
                 // Left: QR code column
                 VStack(spacing: 10) {
@@ -179,7 +217,7 @@ package struct PhonePadView: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
                                 .background(LauncherPalette.cream.opacity(0.14))
-                                .foregroundStyle(LauncherPalette.cream)
+                                .foregroundStyle(DS.Color.textPrimary)
                                 .clipShape(RoundedRectangle(cornerRadius: 8))
                             Button("换一个") { store.regeneratePIN() }
                                 .buttonStyle(.bordered)
@@ -198,6 +236,13 @@ package struct PhonePadView: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer()
+                            Button("本机浏览器打开") {
+                                if let url = URL(string: store.fallbackHTTPURL) {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                             Button(copiedHint ? "已复制 ✓" : "复制链接") {
                                 NSPasteboard.general.clearContents()
                                 NSPasteboard.general.setString(store.connectURL, forType: .string)
@@ -209,7 +254,11 @@ package struct PhonePadView: View {
                         }
                     }
 
-                    Text("iPhone 完整体感说明：首次扫码点「iOS 证书」下载描述文件，在手机「设置 → 通用 → 关于本机 → 证书信任设置」开启一次后，无互联网局域网也能永久绿锁开启六轴陀螺仪；若仅玩普通按键/摇杆，直接扫「HTTP 兜底」1 秒开玩。")
+                    Toggle("启动 NX2Apple 时自动开启无线手柄服务", isOn: $store.autoStartOnLaunch)
+                        .toggleStyle(.switch)
+                        .font(.caption)
+
+                    Text("全端适配说明：手机扫码即用（iPhone 开启六轴体感需安装一次「iOS 证书」并启用完全信任）；iPad 平板自动启用贴边防拉伸布局；电脑浏览器支持 WASD/JKUI 键盘与 USB/蓝牙手柄转发。")
                         .font(.caption)
                         .foregroundStyle(DS.Color.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -217,6 +266,7 @@ package struct PhonePadView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
+            }
         }
     }
 
@@ -262,8 +312,11 @@ package struct PhonePadView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
+                    Image(systemName: dev.deviceSymbol)
+                        .font(.caption)
+                        .foregroundStyle(DS.Color.symbolDefault)
                     Text(dev.name).fontWeight(.semibold)
-                    Text(dev.platform)
+                    Text("\(dev.deviceCategoryLabel) · \(dev.platform)")
                         .font(.caption2)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Color.white.opacity(0.08))
@@ -275,7 +328,9 @@ package struct PhonePadView: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    Text("延迟 \(dev.rttMs) ms").monospacedDigit()
+                    Text("延迟 \(dev.rttMs) ms")
+                        .monospacedDigit()
+                        .foregroundStyle(dev.rttMs < 25 ? LauncherPalette.ready : (dev.rttMs < 60 ? LauncherPalette.building : LauncherPalette.danger))
                     if let bat = dev.batteryPercent {
                         Text("电量 \(bat)%")
                     }
@@ -340,7 +395,7 @@ package struct PhonePadView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .tint(.red)
+            .tint(LauncherPalette.danger)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -377,11 +432,11 @@ package struct PhonePadView: View {
 
     private func playerColor(_ slot: Int) -> Color {
         switch slot {
-        case 0: return .red
-        case 1: return .blue
-        case 2: return .orange
-        case 3: return .green
-        default: return .purple
+        case 0: return LauncherPalette.danger
+        case 1: return DS.Color.statusInfo
+        case 2: return LauncherPalette.building
+        case 3: return LauncherPalette.ready
+        default: return DS.Color.statusInfo
         }
     }
 }

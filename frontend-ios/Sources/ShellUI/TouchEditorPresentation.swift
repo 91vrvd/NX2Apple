@@ -49,9 +49,11 @@ struct TouchEditorPresentation: UIViewControllerRepresentable {
                 }
                 editor.modalPresentationStyle = .fullScreen
                 editor.isModalInPresentation = true
+                #if compiler(>=6.4)
                 if #available(iOS 27.1, *) {
                     editor.hasInnerDisplay = !(view.window?.reservedRegions(kind: .division, options: .includeInactive).isEmpty ?? true)
                 }
+                #endif
                 self.editor = editor
                 transitioning = true
                 present(editor, animated: true) { [weak self] in
@@ -96,6 +98,7 @@ struct TouchEditorPresentation: UIViewControllerRepresentable {
 
         override func viewDidLoad() {
             super.viewDidLoad()
+            #if compiler(>=6.4)
             if #available(iOS 27.1, *) {
                 let interaction = UIHingeInteraction { [weak self] _, update in
                     guard let self else { return }
@@ -107,6 +110,7 @@ struct TouchEditorPresentation: UIViewControllerRepresentable {
                 view.addInteraction(interaction)
                 hingeInteraction = interaction
             }
+            #endif
         }
 
         override var supportedInterfaceOrientations: UIInterfaceOrientationMask {

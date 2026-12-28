@@ -137,7 +137,7 @@ package struct PhonePadLayoutsCard: View {
                                 Text("· \(b.mode.displayNameZH)")
                                     .font(.caption).foregroundStyle(DS.Color.textSecondary)
                                 Button("删除") { store.removeGameBinding(titleID: b.titleID) }
-                                    .buttonStyle(.borderless).foregroundStyle(.red).font(.caption)
+                                    .buttonStyle(.borderless).foregroundStyle(LauncherPalette.danger).font(.caption)
                             }
                         }
                         Divider().opacity(0.25)
@@ -161,7 +161,7 @@ package struct PhonePadLayoutsCard: View {
                                 Button("复制") { store.duplicateCustomLayout(id: layout.id) }
                                     .buttonStyle(.bordered).controlSize(.small)
                                 Button("删除") { store.deleteCustomLayout(id: layout.id) }
-                                    .buttonStyle(.bordered).controlSize(.small).tint(.red)
+                                    .buttonStyle(.bordered).controlSize(.small).tint(LauncherPalette.danger)
                             }
                         }
                         Divider().opacity(0.25)
@@ -186,10 +186,10 @@ package struct PhonePadLayoutsCard: View {
                             store.resetLayoutsToDefault()
                             importNote = "已恢复全部默认布局配置"
                         }
-                        .buttonStyle(.bordered).controlSize(.small).tint(.red)
+                        .buttonStyle(.bordered).controlSize(.small).tint(LauncherPalette.danger)
 
                         if let note = importNote {
-                            Text(note).font(.caption).foregroundStyle(LauncherPalette.cream)
+                            Text(note).font(.caption).foregroundStyle(DS.Color.textPrimary)
                         }
                     }
                 }

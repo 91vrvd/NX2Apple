@@ -274,7 +274,7 @@ struct LauncherView: View {
                 let allowsArtworkFetch = performStartupChecks || artworkStore !== ArtworkStore.shared
                 VStack(spacing: 0) {
                 CardPages(artworkStore: artworkStore, fetchMetadata: allowsArtworkFetch, buildStep: $buildStep, confirmingBuildCancel: $confirmingBuildCancel, buildLogOpen: $buildLogOpen, allBuildStepsOpen: $allBuildStepsOpen, settings: page == .settings, build: m, updates: updates, repo: repo, engine: engine, dependencies: stores.dependencies, devices: devices, queue: stores.queue, transfers: stores.transfers, onSelectGames: { selectingGames = true },
-                          sticks: stores.sticks, saveSettings: stores.saveSettings, players: stores.players,
+                          sticks: stores.sticks, phonePad: stores.phonePad, onOpenPhonePad: { phonePadOpen = true }, saveSettings: stores.saveSettings, players: stores.players,
                           library: library, diagnostics: stores.diagnostics, onCancelBuild: { buildEditorOpen = false }, onViewGame: {
                               if let game = completedBuildGame { showInLibrary(game.id) } else { page = .library }
                               buildEditorOpen = false

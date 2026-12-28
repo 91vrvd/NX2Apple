@@ -41,7 +41,7 @@ package enum PhonePadWebEditorJS {
   const TEMPLATES = [
     {
       id: 'pro_classic', name: '经典 Switch Pro 手柄', mode: 'pro', motionMode: 'sixaxis',
-      build(portrait) {
+      build(portrait, deviceClass) {
         if (portrait) {
           return [
             cBtn('zl', 'ZL', 'ZL', 14, 18, 16, 7, 'pill'),
@@ -61,6 +61,27 @@ package enum PhonePadWebEditorJS {
             cStick('rstick', 'R', 'right', 76, 78, 23),
             cBtn('ls', 'L3', 'LS', 45, 89, 10, 5.5, 'pill'),
             cBtn('rs', 'R3', 'RS', 56, 89, 10, 5.5, 'pill')
+          ];
+        }
+        if (deviceClass === 'tablet') {
+          return [
+            cBtn('zl', 'ZL', 'ZL', 10, 22, 10, 8, 'pill'),
+            cBtn('l', 'L', 'L', 22, 22, 9, 8, 'pill'),
+            cBtn('r', 'R', 'R', 78, 22, 9, 8, 'pill'),
+            cBtn('zr', 'ZR', 'ZR', 90, 22, 10, 8, 'pill'),
+            cBtn('minus', '-', 'MINUS', 40, 22, 6, 6, 'pill'),
+            cBtn('cap', '◎', 'CAP', 47, 22, 5.5, 6, 'pill'),
+            cBtn('home', '⌂', 'HOME', 53, 22, 5.5, 6, 'pill'),
+            cBtn('plus', '+', 'PLUS', 60, 22, 6, 6, 'pill'),
+            cDpad('dpad', 13, 50, 22),
+            cStick('lstick', '摇杆', 'left', 26, 74, 21),
+            cBtn('x', 'X', 'X', 86, 40, 9, 14, 'circle'),
+            cBtn('y', 'Y', 'Y', 78, 52, 9, 14, 'circle'),
+            cBtn('a', 'A', 'A', 93, 52, 9, 14, 'circle', '#f3e3c3'),
+            cBtn('b', 'B', 'B', 86, 64, 9, 14, 'circle'),
+            cStick('rstick', 'R', 'right', 73, 74, 20),
+            cBtn('ls', 'L3', 'LS', 44, 88, 6.5, 6.5, 'pill'),
+            cBtn('rs', 'R3', 'RS', 56, 88, 6.5, 6.5, 'pill')
           ];
         }
         return [
@@ -86,7 +107,21 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'joycon_sideways', name: 'Joy-Con 横握模式（含 SL/SR）', mode: 'joy_l', motionMode: 'sixaxis',
-      build() {
+      build(portrait) {
+        if (portrait) {
+          return [
+            cBtn('lsl', 'SL', 'LSL', 20, 20, 24, 8, 'pill', '#38bdf8'),
+            cBtn('lsr', 'SR', 'LSR', 80, 20, 24, 8, 'pill', '#38bdf8'),
+            cBtn('minus', '-', 'MINUS', 36, 33, 14, 6, 'pill'),
+            cBtn('plus', '+', 'PLUS', 64, 33, 14, 6, 'pill'),
+            cBtn('x', 'X', 'X', 74, 48, 15, 10, 'circle'),
+            cBtn('y', 'Y', 'Y', 58, 56, 15, 10, 'circle'),
+            cBtn('a', 'A', 'A', 89, 56, 15, 10, 'circle', '#f3e3c3'),
+            cBtn('b', 'B', 'B', 74, 64, 15, 10, 'circle'),
+            cStick('lstick', '摇杆', 'left', 26, 60, 28),
+            cBtn('shake', '摇晃', 'SHAKE', 50, 84, 24, 7, 'pill')
+          ];
+        }
         return [
           cBtn('lsl', 'SL', 'LSL', 16, 18, 18, 13, 'pill', '#38bdf8'),
           cBtn('lsr', 'SR', 'LSR', 84, 18, 18, 13, 'pill', '#38bdf8'),
@@ -120,7 +155,23 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'retro_dpad', name: '2D 平台双控手柄（大十字键 + 圆形摇杆）', mode: 'pro', motionMode: 'shake_only',
-      build() {
+      build(portrait) {
+        if (portrait) {
+          return [
+            cBtn('zl', 'ZL', 'ZL', 14, 18, 16, 7, 'pill'),
+            cBtn('l', 'L', 'L', 34, 18, 15, 7, 'pill'),
+            cBtn('r', 'R', 'R', 66, 18, 15, 7, 'pill'),
+            cBtn('zr', 'ZR', 'ZR', 86, 18, 16, 7, 'pill'),
+            cBtn('minus', '-', 'MINUS', 36, 30, 12, 5.5, 'pill'),
+            cBtn('plus', '+', 'PLUS', 64, 30, 12, 5.5, 'pill'),
+            cDpad('dpad', 25, 50, 29),
+            cStick('lstick', '摇杆', 'left', 25, 79, 25),
+            cBtn('x', 'X', 'X', 76, 44, 14, 11, 'circle'),
+            cBtn('y', 'Y', 'Y', 62, 53, 14, 11, 'circle'),
+            cBtn('a', 'A', 'A', 89, 53, 14, 11, 'circle', '#f3e3c3'),
+            cBtn('b', 'B', 'B', 76, 62, 14, 11, 'circle')
+          ];
+        }
         return [
           cBtn('zl', 'ZL', 'ZL', 12, 16, 13, 11, 'pill'),
           cBtn('l', 'L', 'L', 28, 16, 13, 11, 'pill'),
@@ -139,7 +190,18 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'racing_wheel', name: '赛车方向盘手柄（马力欧卡丁车）', mode: 'pro', motionMode: 'wheel',
-      build() {
+      build(portrait) {
+        if (portrait) {
+          return [
+            cBtn('plus', '+', 'PLUS', 50, 20, 16, 6.5, 'pill'),
+            cBtn('zl', '道具 ZL', 'ZL', 26, 36, 36, 13, 'rect', '#38bdf8'),
+            cBtn('zr', '漂移 ZR', 'ZR', 74, 36, 36, 13, 'rect', '#f59e0b'),
+            cBtn('b', '刹车 B', 'B', 26, 56, 36, 13, 'rect'),
+            cBtn('a', '加速 A', 'A', 74, 56, 36, 14, 'rect', '#22c55e'),
+            cStick('lstick', '微调', 'left', 30, 80, 24),
+            cBtn('x', '后视 X', 'X', 74, 80, 22, 10, 'pill')
+          ];
+        }
         return [
           cBtn('zl', '道具 ZL', 'ZL', 17, 34, 22, 24, 'rect', '#38bdf8'),
           cBtn('zr', '漂移 ZR', 'ZR', 83, 34, 22, 24, 'rect', '#f59e0b'),
@@ -165,7 +227,22 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'fighting_smash', name: '格斗 / 大乱斗手柄', mode: 'pro', motionMode: 'off',
-      build() {
+      build(portrait) {
+        if (portrait) {
+          return [
+            cBtn('zl', '防御 ZL', 'ZL', 15, 19, 20, 7, 'pill'),
+            cBtn('l', '抓投 L', 'L', 38, 19, 18, 7, 'pill'),
+            cBtn('r', '抓投 R', 'R', 62, 19, 18, 7, 'pill'),
+            cBtn('zr', '防御 ZR', 'ZR', 85, 19, 20, 7, 'pill'),
+            cBtn('plus', '+', 'PLUS', 50, 30, 14, 5.5, 'pill'),
+            cStick('lstick', '移动', 'left', 24, 58, 28),
+            cStick('rstick', '猛击 C', 'right', 76, 80, 24),
+            cBtn('x', '跳 X', 'X', 74, 42, 15, 10, 'circle'),
+            cBtn('y', '跳 Y', 'Y', 58, 49, 13, 9, 'circle'),
+            cBtn('a', '攻击 A', 'A', 86, 54, 16, 12, 'circle', '#22c55e'),
+            cBtn('b', '必杀 B', 'B', 70, 62, 15, 11, 'circle', '#ef4444')
+          ];
+        }
         return [
           cBtn('zl', '防御 ZL', 'ZL', 14, 18, 16, 12, 'pill'),
           cBtn('l', '抓投 L', 'L', 31, 18, 13, 12, 'pill'),
@@ -183,7 +260,15 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'minimal', name: '极简入门手柄', mode: 'pro', motionMode: 'off',
-      build() {
+      build(portrait) {
+        if (portrait) {
+          return [
+            cBtn('plus', '+', 'PLUS', 50, 22, 18, 7, 'pill'),
+            cBtn('a', 'A', 'A', 76, 48, 20, 14, 'circle', '#f3e3c3'),
+            cBtn('b', 'B', 'B', 26, 48, 18, 13, 'circle'),
+            cStick('lstick', '移动', 'left', 50, 76, 30)
+          ];
+        }
         return [
           cStick('lstick', '移动', 'left', 22, 58, 30),
           cBtn('a', 'A', 'A', 84, 52, 15, 25, 'circle', '#f3e3c3'),
@@ -194,7 +279,7 @@ package enum PhonePadWebEditorJS {
     },
     {
       id: 'custom', name: '完全自定义手柄', mode: 'pro', motionMode: 'sixaxis',
-      build(portrait) { return TEMPLATES[0].build(portrait); }
+      build(portrait, deviceClass) { return TEMPLATES[0].build(portrait, deviceClass); }
     }
   ];
 
@@ -202,19 +287,20 @@ package enum PhonePadWebEditorJS {
     return JSON.parse(JSON.stringify(list));
   }
 
-  function storageKey(templateId, portrait) {
-    return `nx2pad_layout_v2_${templateId}_${portrait ? 'p' : 'l'}`;
+  function storageKey(templateId, portrait, deviceClass) {
+    const dc = deviceClass || 'phone';
+    return `nx2pad_layout_v3_${dc}_${templateId}_${portrait ? 'p' : 'l'}`;
   }
 
-  function loadLayout(templateId, portrait, serverLayouts) {
+  function loadLayout(templateId, portrait, serverLayouts, deviceClass) {
+    const dc = deviceClass || 'phone';
     try {
-      const saved = localStorage.getItem(storageKey(templateId, portrait));
+      const saved = localStorage.getItem(storageKey(templateId, portrait, dc));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch (_) {}
-    // Fallback to Mac server's cached custom layout for this template & orientation (survives IP/HTTPS changes & shares defaults with new devices)
     if (Array.isArray(serverLayouts) && serverLayouts.length > 0) {
       const orient = portrait ? 'portrait' : 'landscape';
       const matches = serverLayouts.filter(l => l && l.baseTemplate === templateId && l.orientation === orient && l.controlsJSON);
@@ -227,17 +313,17 @@ package enum PhonePadWebEditorJS {
       }
     }
     const tpl = TEMPLATES.find(t => t.id === templateId) || TEMPLATES[0];
-    return cloneControls(tpl.build(portrait));
+    return cloneControls(tpl.build(portrait, dc));
   }
 
-  function loadFactoryLayout(templateId, portrait) {
+  function loadFactoryLayout(templateId, portrait, deviceClass) {
     const tpl = TEMPLATES.find(t => t.id === templateId) || TEMPLATES[0];
-    return cloneControls(tpl.build(portrait));
+    return cloneControls(tpl.build(portrait, deviceClass || 'phone'));
   }
 
-  function saveLayoutLocal(templateId, portrait, controls) {
+  function saveLayoutLocal(templateId, portrait, controls, deviceClass) {
     try {
-      localStorage.setItem(storageKey(templateId, portrait), JSON.stringify(controls));
+      localStorage.setItem(storageKey(templateId, portrait, deviceClass || 'phone'), JSON.stringify(controls));
     } catch (_) {}
   }
 

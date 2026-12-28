@@ -308,7 +308,10 @@ extension LibraryView {
                     ControllersView(controllers: controllers, onBack: back, padMap: globalPadMap, keyMap: globalKeyMap,
                                     padMerge: padMerge, onPadMergeChange: menuActions.onPadMergeChange,
                                     canOpenHomeButtonSettings: canOpenHomeButtonSettings,
-                                    onOpenHomeButtonSettings: menuActions.onOpenHomeButtonSettings)
+                                    onOpenHomeButtonSettings: menuActions.onOpenHomeButtonSettings,
+                                    wirelessHostActive: wirelessHostActive,
+                                    wirelessHostCount: wirelessHostCount,
+                                    onOpenWirelessHost: onOpenWirelessHost)
                         .background(ShellPalette.background)
                         .accessibilityHidden(choice != nil || padMapping != nil || keyMapping != nil || buttonTestOpen || playersOpen || retention.isLeaving(.controllers, open: controllersOpen))
                         .allowsHitTesting(!retention.isLeaving(.controllers, open: controllersOpen))

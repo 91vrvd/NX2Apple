@@ -405,5 +405,25 @@ html, body {
   border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600;
   pointer-events: none; box-shadow: 0 10px 28px rgba(0,0,0,0.5);
 }
+
+/* Tablet & Desktop Adaptive Ergonomics */
+body.device-tablet .hud-btn { padding: 7px 13px; font-size: 13px; min-height: 34px; }
+body.device-tablet .join-card { max-width: 520px; padding: 26px; }
+body.device-desktop .join-card { max-width: 540px; padding: 26px; }
+body.device-desktop .ctrl-btn { cursor: pointer; }
+body.device-desktop .ctrl-btn:hover { border-color: rgba(243, 227, 195, 0.55); }
+.keymap-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  background: rgba(0,0,0,0.32); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px; font-size: 12px;
+}
+.keymap-grid > div { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+.keymap-grid span { color: var(--muted); }
+.keymap-grid code { color: var(--accent); font-size: 11px; }
+@media (max-width: 480px) {
+  .hud-btn { padding: 5px 8px; font-size: 11px; min-height: 28px; }
+  .hud-left, .hud-right { padding: 3px 5px; gap: 4px; }
+  .hud-stat { display: none; }
+}
 """#
 }

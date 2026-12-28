@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import ShellControllers
+import ShellPhonePad
 import ShellUI
 #if canImport(UIKit)
 import UIKit
@@ -170,6 +171,8 @@ public struct ShellHostConfig: Sendable {
     public var notice: String?
     /// The log the host view shows in a read-only sheet.
     public var log: LogPresentation?
+    public var phonePad = ShellPhonePadService()
+    public var phonePadOpen = false
     /// Play is preparing the game's resources or handing over to the engine.
     public private(set) var launchingGame = false {
         didSet { handleBusyStateChanged() }
@@ -1407,6 +1410,21 @@ public struct ShellHostConfig: Sendable {
             let store = makeSettingsStore(for: id, profile: profile)
             if store.set(setting, to: value) {
                 GameEnvFileSync.syncKey(setting, value: store.savedValue(for: setting), in: gameEnvURL(for: id))
+                // Stretch and Custom viewport are mutually exclusive in landscape: enabling one clears the other so
+                // a forgotten Custom viewport toggle never silently disables Stretch.
+                if setting == "DM_PICTURE_FIT", value == "stretch",
+                   let custom = profile.settings.first(where: { $0.env == "DM_VIEWPORT_CUSTOM" }),
+                   store.value(of: custom) == custom.onValue,
+                   store.set("DM_VIEWPORT_CUSTOM", to: custom.offValue) {
+                    GameEnvFileSync.syncKey("DM_VIEWPORT_CUSTOM", value: store.savedValue(for: "DM_VIEWPORT_CUSTOM"), in: gameEnvURL(for: id))
+                } else if setting == "DM_VIEWPORT_CUSTOM",
+                          let custom = profile.settings.first(where: { $0.env == "DM_VIEWPORT_CUSTOM" }),
+                          value == custom.onValue,
+                          let picture = profile.settings.first(where: { $0.env == "DM_PICTURE_FIT" }),
+                          store.value(of: picture) == "stretch",
+                          store.set("DM_PICTURE_FIT", to: "fit") {
+                    GameEnvFileSync.syncKey("DM_PICTURE_FIT", value: store.savedValue(for: "DM_PICTURE_FIT"), in: gameEnvURL(for: id))
+                }
             }
         }
         refreshSettings(id, profile: profile)
@@ -2345,7 +2363,7 @@ public struct ShellHostConfig: Sendable {
     }
 
     /// DM_GAME_MENU_TEXT: the in-game menu's own words in the player's language, one per line in the engine's order (GameMenu.swift):
-    /// title, Controller layout, Tap layout, Set in env.txt, Take Screenshot, Touch controls, and "%@, set in env.txt".
+    /// title, Controller layout, Tap layout, Set in env.txt, Take Screenshot, Touch controls, Quit Game, and "%@, set in env.txt".
     static var gameMenuText: String {
         let currentEnvTemplate = HostStrings.bundle.localizedString(forKey: "%@, set in env.txt", value: "%@, set in env.txt", table: nil)
         return [hostText("More settings on the start screen"),
@@ -2354,6 +2372,7 @@ public struct ShellHostConfig: Sendable {
                 hostText("Set in env.txt"),
                 hostText("Take Screenshot"),
                 hostText("Touch controls"),
+                hostText("Quit Game"),
                 currentEnvTemplate]
             .map { $0.replacingOccurrences(of: "\n", with: " ") }.joined(separator: "\n")
     }
@@ -2487,7 +2506,7 @@ public struct ShellHostConfig: Sendable {
 
     /// True on iOS 27+ when a controller is connected and Home Button Override has not yet been deferred to the app.
     public var canOpenHomeButtonSettings: Bool {
-        #if os(iOS)
+        #if os(iOS) && compiler(>=6.4)
         if #available(iOS 27.0, *), !controllers.isEmpty,
            let status = try? GCControllerHomeButtonSettingsManager().controllerHomeButtonInAppAction {
             return status.action != .defer && status.action != .unavailable
@@ -2499,12 +2518,14 @@ public struct ShellHostConfig: Sendable {
     /// Opens the system Game Controller Home Button Override screen (or falls back to app settings).
     public func openHomeButtonSettings() {
         #if os(iOS)
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) {
             do {
                 try GCControllerHomeButtonSettingsManager().openControllerHomeButtonSettings(for: .customizeInAppAction)
                 return
             } catch {}
         }
+        #endif
         if let url = URL(string: UIApplication.openSettingsURLString) {
             config.openURL(url)
         }

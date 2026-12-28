@@ -14,10 +14,13 @@ package enum PhonePadWebJS {
   'use strict';
 
   const E = window.NX2PadEditor;
+  const D = window.NX2PadDesktop;
+  const DEV = D ? D.detectDevice() : { deviceClass: 'phone', platform: 'Web', defaultName: 'Phone', isIOS: false, isIPhone: false, isIPad: false, hasTouch: true };
   const STICK_MAX = 32767;
   const DEG2RAD = Math.PI / 180;
   const G_STD = 9.80665;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isIOS = DEV.isIOS;
+  document.body.classList.add('device-' + DEV.deviceClass);
 
   const state = {
     ws: null,
@@ -25,7 +28,9 @@ package enum PhonePadWebJS {
     joined: false,
     token: sessionStorage.getItem('nx2pad_token') || '',
     pin: new URLSearchParams(location.search).get('pin') || localStorage.getItem('nx2pad_pin') || '',
-    name: localStorage.getItem('nx2pad_name') || (isIOS ? 'iPhone' : 'Android'),
+    name: localStorage.getItem('nx2pad_name') || DEV.defaultName,
+    platform: DEV.platform,
+    deviceClass: DEV.deviceClass,
     mode: localStorage.getItem('nx2pad_mode') || 'pro',
     templateId: localStorage.getItem('nx2pad_template') || 'pro_classic',
     theme: localStorage.getItem('nx2pad_theme') || 'dark_glass',
@@ -102,7 +107,7 @@ package enum PhonePadWebJS {
   }
 
   function applyTheme() {
-    document.body.className = 'theme-' + state.theme;
+    document.body.className = 'theme-' + state.theme + ' device-' + state.deviceClass;
   }
 
   function populateTemplates() {
@@ -126,9 +131,9 @@ package enum PhonePadWebJS {
   function loadCurrentControls() {
     const port = isPortrait();
     state.lastPortrait = port;
-    let list = E.loadLayout(state.templateId, port, state.serverLayouts);
+    let list = E.loadLayout(state.templateId, port, state.serverLayouts, state.deviceClass);
     if (!Array.isArray(list) || list.length === 0) {
-      list = E.loadFactoryLayout(state.templateId, port);
+      list = E.loadFactoryLayout(state.templateId, port, state.deviceClass);
     }
     if (state.leftHanded) list = E.mirrorControls(list);
     state.controls = list;
@@ -137,7 +142,7 @@ package enum PhonePadWebJS {
   let autoSyncTimer = null;
   function persistCurrentLayout(immediateSync) {
     const toStore = state.leftHanded ? E.mirrorControls(state.controls) : state.controls;
-    E.saveLayoutLocal(state.templateId, isPortrait(), toStore);
+    E.saveLayoutLocal(state.templateId, isPortrait(), toStore, state.deviceClass);
     if (immediateSync) {
       clearTimeout(autoSyncTimer);
       syncLayoutToMac(toStore);
@@ -178,6 +183,7 @@ package enum PhonePadWebJS {
   }
   function triggerGameRumble(low, high, durMs) {
     if (!state.hapticOn) return;
+    if (desktopHub) desktopHub.rumbleGamepad(low, high, durMs);
     const strength = Math.max(low, high);
     const glow = document.getElementById('rumble-glow');
     if (strength > 0.05) {
@@ -382,10 +388,26 @@ package enum PhonePadWebJS {
     return Math.round(s * STICK_MAX);
   }
 
+  const desktopHub = D ? D.createInputHub({
+    initialKBEnabled: localStorage.getItem('nx2pad_kb_on') !== '0' && !DEV.isIPhone,
+    isActive: () => state.joined && !editor.isActive(),
+    onChange: () => { state.dirtyInput = true; sendStatePacket(false); },
+    onGamepadStatus: (connected, name) => {
+      const el = document.getElementById('desktop-gp-status');
+      if (el) el.textContent = connected ? `已接入外接手柄：${name}` : '未检测到外接 USB / 蓝牙手柄';
+      if (connected) showToast(`已连接外接手柄：${name}`);
+    }
+  }) : null;
+
   function sendStatePacket(includeIMU) {
     if (!state.ws || state.ws.readyState !== WebSocket.OPEN || !state.joined) return;
 
-    let flags = state.extraFlags;
+    const extBtns = desktopHub ? desktopHub.getButtons() : 0;
+    const extFlags = desktopHub ? desktopHub.getFlags() : 0;
+    const extL = desktopHub ? desktopHub.getStickL() : { x: 0, y: 0 };
+    const extR = desktopHub ? desktopHub.getStickR() : { x: 0, y: 0 };
+
+    let flags = state.extraFlags | extFlags;
     if (performance.now() < state.shakeUntil) flags |= (1 << 3);
     if (state.pendingRecenter) { flags |= (1 << 4); state.pendingRecenter = false; }
 
@@ -410,19 +432,23 @@ package enum PhonePadWebJS {
       state.intCount = 0;
     }
 
-    const lx = state.motionMode === 'wheel' && Math.abs(state.wheelSteer) > Math.abs(state.stickL.x)
+    let lx = state.motionMode === 'wheel' && Math.abs(state.wheelSteer) > Math.abs(state.stickL.x)
       ? state.wheelSteer : state.stickL.x;
-    const ly = state.stickL.y;
-    const rx = state.motionMode === 'aim' && Math.abs(state.aimStickR[0]) > Math.abs(state.stickR.x)
+    let ly = state.stickL.y;
+    let rx = state.motionMode === 'aim' && Math.abs(state.aimStickR[0]) > Math.abs(state.stickR.x)
       ? state.aimStickR[0] : state.stickR.x;
-    const ry = state.motionMode === 'aim' && Math.abs(state.aimStickR[1]) > Math.abs(state.stickR.y)
+    let ry = state.motionMode === 'aim' && Math.abs(state.aimStickR[1]) > Math.abs(state.stickR.y)
       ? state.aimStickR[1] : state.stickR.y;
+    if (Math.abs(extL.x) > Math.abs(lx)) lx = extL.x;
+    if (Math.abs(extL.y) > Math.abs(ly)) ly = extL.y;
+    if (Math.abs(extR.x) > Math.abs(rx)) rx = extR.x;
+    if (Math.abs(extR.y) > Math.abs(ry)) ry = extR.y;
 
     state.seq = (state.seq + 1) & 0xFFFF;
     txView.setUint8(0, 0x01);
     txView.setUint8(1, flags);
     txView.setUint16(2, state.seq, true);
-    txView.setUint32(4, state.buttons >>> 0, true);
+    txView.setUint32(4, ((state.buttons | extBtns) >>> 0), true);
     txView.setInt16(8,  clampStick(lx), true);
     txView.setInt16(10, clampStick(ly), true);
     txView.setInt16(12, clampStick(rx), true);
@@ -475,8 +501,8 @@ package enum PhonePadWebJS {
     },
     onReset: () => {
       const port = isPortrait();
-      localStorage.removeItem(`nx2pad_layout_v2_${state.templateId}_${port ? 'p' : 'l'}`);
-      const factory = E.loadFactoryLayout(state.templateId, port);
+      localStorage.removeItem(`nx2pad_layout_v3_${state.deviceClass}_${state.templateId}_${port ? 'p' : 'l'}`);
+      const factory = E.loadFactoryLayout(state.templateId, port, state.deviceClass);
       state.controls = state.leftHanded ? E.mirrorControls(factory) : factory;
       persistCurrentLayout(true);
       renderPad();
@@ -526,26 +552,33 @@ package enum PhonePadWebJS {
       if (editing && c.id === selId) el.classList.add('selected');
 
       const sc = c.scale || 1;
+      const isTablet = state.deviceClass === 'tablet';
+      const isDesktop = state.deviceClass === 'desktop';
       if (c.kind === 'button') {
         el.classList.add('ctrl-btn', 'shape-' + (c.shape || 'circle'));
         const wPx = Math.round((c.w / 100) * surfW * sc);
         const hPx = c.shape === 'circle' ? Math.round((c.w / 100) * Math.max(surfW * 0.56, minDim) * sc) : Math.round((c.h / 100) * surfH * sc);
-        const dim = c.shape === 'circle' ? Math.max(46, Math.min(wPx, hPx || wPx)) : wPx;
-        el.style.width = (c.shape === 'circle' ? dim : Math.max(44, wPx)) + 'px';
-        el.style.height = (c.shape === 'circle' ? dim : Math.max(34, hPx)) + 'px';
+        const rawDim = c.shape === 'circle' ? Math.max(46, Math.min(wPx, hPx || wPx)) : wPx;
+        const dim = c.shape === 'circle' ? ((isTablet || isDesktop) ? Math.max(50, Math.min(82, rawDim)) : rawDim) : rawDim;
+        const finalW = (isTablet || isDesktop) && c.shape !== 'circle' ? Math.max(52, Math.min(138, wPx)) : Math.max(44, wPx);
+        const finalH = (isTablet || isDesktop) && c.shape !== 'circle' ? Math.max(38, Math.min(68, hPx)) : Math.max(34, hPx);
+        el.style.width = (c.shape === 'circle' ? dim : finalW) + 'px';
+        el.style.height = (c.shape === 'circle' ? dim : finalH) + 'px';
         el.textContent = c.label;
         if (c.color) el.style.borderColor = c.color;
         bindButton(el, c);
       } else if (c.kind === 'stick') {
         el.classList.add('ctrl-stick');
-        const sz = Math.max(102, Math.round((c.w / 100) * minDim * 1.42 * sc));
+        const rawSz = Math.max(102, Math.round((c.w / 100) * minDim * 1.42 * sc));
+        const sz = (isTablet || isDesktop) ? Math.max(124, Math.min(174, rawSz)) : rawSz;
         el.style.width = sz + 'px';
         el.style.height = sz + 'px';
         el.innerHTML = `<div class="stick-ring"></div><div class="stick-knob"></div><span class="stick-label">${c.label || ''}</span>`;
         bindStick(el, c);
       } else if (c.kind === 'dpad') {
         el.classList.add('ctrl-dpad');
-        const sz = Math.max(108, Math.round((c.w / 100) * minDim * 1.46 * sc));
+        const rawSz = Math.max(108, Math.round((c.w / 100) * minDim * 1.46 * sc));
+        const sz = (isTablet || isDesktop) ? Math.max(128, Math.min(178, rawSz)) : rawSz;
         el.style.width = sz + 'px';
         el.style.height = sz + 'px';
         el.innerHTML = `<div class="dpad-center"></div><div class="dpad-arm dpad-up">▲</div><div class="dpad-arm dpad-down">▼</div><div class="dpad-arm dpad-left">◀</div><div class="dpad-arm dpad-right">▶</div>`;

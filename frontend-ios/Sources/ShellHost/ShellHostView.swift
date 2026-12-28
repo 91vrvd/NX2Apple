@@ -1,4 +1,5 @@
 import SwiftUI
+import ShellPhonePad
 import ShellUI
 
 /// `LibraryView` on a `ShellHostModel`: the real shell screen, plus the read-only log sheet and the notice alert. The
@@ -62,6 +63,9 @@ public struct ShellHostView: View {
                             bundleIDMismatch: model.bundleIDMismatch,
                             sideloadCertificate: model.sideloadCertificate,
                             canOpenHomeButtonSettings: model.canOpenHomeButtonSettings,
+                            wirelessHostActive: model.phonePad.running,
+                            wirelessHostCount: model.phonePad.devices.filter(\.connected).count,
+                            onOpenWirelessHost: { model.phonePadOpen = true },
                             notice: model.notice,
                             noticeTitle: hostText("NX2Apple"),
                             noticeDismissTitle: hostText("OK"),
@@ -128,6 +132,9 @@ public struct ShellHostView: View {
             ) {
                 Button(hostText("OK")) { model.notice = nil }
             } message: { Text(model.notice ?? "") }
+            .sheet(isPresented: Binding(get: { model.phonePadOpen }, set: { model.phonePadOpen = $0 })) {
+                ShellPhonePadSheet(service: model.phonePad) { model.phonePadOpen = false }
+            }
             .onAppear { model.startControllers() }
             .onDisappear { model.stopControllers() }
     }

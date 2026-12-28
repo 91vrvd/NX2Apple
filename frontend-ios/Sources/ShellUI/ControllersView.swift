@@ -19,11 +19,15 @@ public struct ControllersView: View {
     public var onBack: () -> Void
     public var canOpenHomeButtonSettings: Bool
     public var onOpenHomeButtonSettings: () -> Void
+    public var wirelessHostActive: Bool
+    public var wirelessHostCount: Int
+    public var onOpenWirelessHost: (() -> Void)?
     public var store: ShellSettingsStore
     public init(controllers: [ControllerInfo], onBack: @escaping () -> Void = {}, padMap: PadMap = PadMap(),
                 keyMap: KeyMap = KeyMap(),
                 padMerge: Bool = false, onPadMergeChange: @escaping (Bool) -> Void = { _ in },
                 canOpenHomeButtonSettings: Bool = false, onOpenHomeButtonSettings: @escaping () -> Void = {},
+                wirelessHostActive: Bool = false, wirelessHostCount: Int = 0, onOpenWirelessHost: (() -> Void)? = nil,
                 store: ShellSettingsStore = .current) {
         self.padMap = padMap
         self.keyMap = keyMap
@@ -33,6 +37,9 @@ public struct ControllersView: View {
         self.onBack = onBack
         self.canOpenHomeButtonSettings = canOpenHomeButtonSettings
         self.onOpenHomeButtonSettings = onOpenHomeButtonSettings
+        self.wirelessHostActive = wirelessHostActive
+        self.wirelessHostCount = wirelessHostCount
+        self.onOpenWirelessHost = onOpenWirelessHost
         self.store = store
     }
     public var body: some View {
@@ -49,6 +56,31 @@ public struct ControllersView: View {
                         }
                     }
                 }
+                if let onOpenWirelessHost {
+                    Section {
+                        Button(action: onOpenWirelessHost) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                                    .font(.title3)
+                                    .foregroundStyle(wirelessHostActive ? Color.green : Color(red: 0.95, green: 0.89, blue: 0.76))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: "无线手柄主机（扫码直连）")
+                                        .font(.headline)
+                                    Text(verbatim: wirelessHostActive ? "运行中 · 已连接 \(wirelessHostCount) / 8 台设备（手机 / 平板 / 电脑）" : "让手机、iPad 平板或电脑浏览器扫码加入，适配客厅投屏电视")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .accessibilityIdentifier("controllers.wirelessHost")
+                    }
+                }
+
                 Section {
                     if controllers.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {

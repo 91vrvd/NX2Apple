@@ -14,7 +14,7 @@ package enum PhonePadWebHTML {
 <meta name="theme-color" content="#0b0c10">
 <link rel="manifest" href="/manifest.webmanifest">
 <title>NX2Apple 无线手柄</title>
-<link rel="stylesheet" href="/app.css?v=3">
+<link rel="stylesheet" href="/app.css?v=4">
 </head>
 <body class="theme-dark_glass">
 
@@ -29,10 +29,11 @@ package enum PhonePadWebHTML {
   <div class="join-card">
     <div class="brand-row">
       <div class="brand-badge">NX</div>
-      <div>
+      <div style="flex:1">
         <h1>NX2Apple 无线手柄</h1>
         <p id="join-subtitle" class="muted">局域网低延迟直连 · 无需安装 App</p>
       </div>
+      <span id="device-chip" class="hud-chip on">检测中</span>
     </div>
 
     <div id="https-banner" class="notice-box hidden">
@@ -86,6 +87,8 @@ package enum PhonePadWebHTML {
       <span id="gyro-pill" class="hud-chip off">体感关</span>
     </div>
     <div class="hud-right">
+      <button id="btn-hud-kb" type="button" class="hud-btn hidden" title="启用/关闭电脑键盘直连控制">键盘</button>
+      <button id="btn-hud-keymap" type="button" class="hud-btn hidden" title="查看电脑键位与手柄状态">键位</button>
       <button id="btn-hud-swap-left" type="button" class="hud-btn" title="互换十字键与左摇杆位置">十字⇄摇杆</button>
       <button id="btn-hud-motion" type="button" class="hud-btn" title="体感设置与校准">体感</button>
       <button id="btn-hud-edit" type="button" class="hud-btn" title="编辑布局">布局</button>
@@ -305,8 +308,42 @@ package enum PhonePadWebHTML {
   </div>
 </div>
 
-<script src="/editor.js?v=3"></script>
-<script src="/app.js?v=3"></script>
+<!-- 7. Desktop Keyboard & Web Gamepad Status Modal -->
+<div id="desktop-modal" class="overlay hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>电脑键盘 &amp; 实体手柄转发</h3>
+      <button type="button" class="btn-icon close-modal" data-close="desktop-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="notice-box">
+        <div id="desktop-gp-status" class="notice-title">未检测到外接 USB / 蓝牙手柄</div>
+        <div class="notice-desc">直接把任意手柄插到这台电脑或平板上按一下按钮，网页即可自动 60Hz 转发按键、摇杆与震动。</div>
+      </div>
+      <div class="keymap-grid">
+        <div><span>左摇杆</span><code>W A S D</code></div>
+        <div><span>十字键</span><code>↑ ↓ ← →</code></div>
+        <div><span>A / B</span><code>J / K</code> 或 <code>Z / X</code></div>
+        <div><span>X / Y</span><code>U / I</code> 或 <code>V / C</code></div>
+        <div><span>L / R</span><code>Q / E</code></div>
+        <div><span>ZL / ZR</span><code>1 / 3</code> 或 <code>Shift / Tab</code></div>
+        <div><span>+ / -</span><code>Enter / Backspace</code></div>
+        <div><span>L3 / R3</span><code>F / G</code></div>
+        <div><span>HOME / 截图</span><code>H / P</code></div>
+        <div><span>体感摇晃</span><code>Space</code></div>
+      </div>
+      <label class="toggle-row">
+        <span>启用电脑键盘控制</span>
+        <input id="chk-kb-enabled" type="checkbox" checked>
+      </label>
+      <button type="button" class="btn btn-primary close-modal" data-close="desktop-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="/desktop.js?v=4"></script>
+<script src="/editor.js?v=4"></script>
+<script src="/app.js?v=4"></script>
 </body>
 </html>
 """#

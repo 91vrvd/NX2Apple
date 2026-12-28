@@ -50,6 +50,9 @@ public struct LibraryView: View {
     public let bundleIDMismatch: BundleIDMismatchWarning?
     public let sideloadCertificate: SideloadCertificateSummary?
     public let canOpenHomeButtonSettings: Bool
+    public let wirelessHostActive: Bool
+    public let wirelessHostCount: Int
+    public let onOpenWirelessHost: (() -> Void)?
     public let notice: String?
     public let noticeTitle: String
     public let noticeDismissTitle: String
@@ -143,6 +146,9 @@ public struct LibraryView: View {
                 sideloadCertificate: SideloadCertificateSummary? = nil,
                 initialPadMapping: String? = nil, initialButtonTestOpen: Bool = false,
                 canOpenHomeButtonSettings: Bool = false,
+                wirelessHostActive: Bool = false,
+                wirelessHostCount: Int = 0,
+                onOpenWirelessHost: (() -> Void)? = nil,
                 notice: String? = nil, noticeTitle: String = "NX2Apple", noticeDismissTitle: String = "OK",
                 onDismissNotice: @escaping () -> Void = {},
                 onModalPresentedChange: ((Bool) -> Void)? = nil,
@@ -162,6 +168,9 @@ public struct LibraryView: View {
         self.bundleIDMismatch = bundleIDMismatch
         self.sideloadCertificate = sideloadCertificate
         self.canOpenHomeButtonSettings = canOpenHomeButtonSettings
+        self.wirelessHostActive = wirelessHostActive
+        self.wirelessHostCount = wirelessHostCount
+        self.onOpenWirelessHost = onOpenWirelessHost
         self.notice = notice
         self.noticeTitle = noticeTitle
         self.noticeDismissTitle = noticeDismissTitle
@@ -189,7 +198,7 @@ public struct LibraryView: View {
     public var body: some View {
         NavigationStack {
             Group {
-                #if os(iOS)
+                #if os(iOS) && compiler(>=6.4)
                 if #available(iOS 27.1, *) {
                     content.toolbarMinimizationBehavior(.never, for: .navigationBar)
                         .toolbarVerticalBehavior(landscapeLibrary ? .disabled : .automatic)
@@ -293,9 +302,11 @@ public struct LibraryView: View {
                 targets.libraryValues = all.filter { $0.frame.width > 1 }
             }
             .onGeometryChange(for: Axis?.self) { geometry in
+                #if compiler(>=6.4)
                 if #available(iOS 27.1, macOS 27.1, *) {
                     return ShellLayout.divisionAxis(geometry.reservedRegions(kind: .division).first?.frame, in: geometry.size)
                 }
+                #endif
                 return nil
             } action: { divisionAxis = $0 }
             .onAppear { self.layout = layout; self.landscapeGridColumns = gridColumns }

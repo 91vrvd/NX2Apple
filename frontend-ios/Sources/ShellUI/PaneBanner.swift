@@ -104,7 +104,7 @@ struct MenuPlacement: ViewModifier {
     var divided: Bool
     var secondary: Bool
     @ViewBuilder func body(content: Content) -> some View {
-        #if os(iOS)
+        #if os(iOS) && compiler(>=6.4)
         if #available(iOS 27.0, *), divided {
             content.presentationPlacement(secondary ? .trailing : .leading)
         } else { content }

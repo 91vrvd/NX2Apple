@@ -6,7 +6,7 @@ popover and alert, every notice and every case of the state enums the views swit
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
 350 scenes.
 
-## Views: 245 of 255 in a scene
+## Views: 245 of 261 in a scene
 
 | View | Scenes |
 |---|---|
@@ -226,6 +226,12 @@ popover and alert, every notice and every case of the state enums the views swit
 | `OutcomeCard` | `buildFinishedMac`, `buildFinishedIOS` |
 | `PadModeSection` | `controlsSheet` |
 | `PersonalDefaultsCard` | `settings` |
+| `PhonePadHeaderButton` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
+| `PhonePadLayoutsCard` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
+| `PhonePadQRView` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
+| `PhonePadSettingsCard` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
+| `PhonePadTesterCard` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
+| `PhonePadView` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
 | `PlayerNameSheet` | `playerName` |
 | `PlayerPicker` | `libraryGames` |
 | `PlayersCard` | `desktop-players` |
@@ -266,7 +272,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `UpstreamPicker` | `nxkitEngine`, `desktop-mngBlocked` |
 | `UpstreamVersionPill` | `buildsIdle`, `desktop-engineDropdown` |
 
-## Presentations: 37 of 44 in a scene
+## Presentations: 37 of 45 in a scene
 
 | Presentation | Scenes |
 |---|---|
@@ -308,6 +314,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `MissingImgGuideSheet.swift .sheet RefreshCompletionSheet` | `refreshCompletion` |
 | `MissingImgGuideSheet.swift .sheet RebuildModeSheet` | `rebuildMode` |
 | `OnboardingKeysContent.swift .popover VStack` | Reason: A popover or an alert: AppKit draws it in its own window, which a capture of the scene cannot hold. The scene shows what opens it. |
+| `PhonePadWiring.swift .sheet VStack` | Reason: Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. |
 | `PlayersCard.swift .sheet PlayerNameSheet` | `playerName` |
 | `PlayersCard.swift .sheet LauncherConfirmSheet` | `confirmRemovePlayer` |
 | `ShellCopySheet.swift .sheet ShellCopySheet` | `shellCopy` |
@@ -626,3 +633,4 @@ popover and alert, every notice and every case of the state enums the views swit
 - A popover or an alert: AppKit draws it in its own window, which a capture of the scene cannot hold. The scene shows what opens it. `OnboardingKeysContent.swift .popover VStack`, `LibraryArtworkState.swift .popover Text`, `LauncherInfoHelp.swift .popover VStack`, `LauncherDropdown.swift .popover LauncherDropdownList`, `EngineSwitcherCard.swift .popover EngineDropdownPanel`, `LauncherView.swift .alert Text`, `CheatsView.swift .alert Text`, `Popped`
 - A context menu: macOS draws its items as a menu. `LibraryCardContextMenuContent`
 - The app's roots: they choose the onboarding, the launcher or the console demo, whose scenes show what they draw. `RootView`, `ConsoleInLanguage`, `ConsoleDemoView`
+- Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests. `PhonePadHeaderButton`, `PhonePadLayoutsCard`, `PhonePadQRView`, `PhonePadSettingsCard`, `PhonePadTesterCard`, `PhonePadView`, `PhonePadWiring.swift .sheet VStack`
