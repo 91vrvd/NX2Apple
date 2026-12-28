@@ -163,6 +163,9 @@ import NXModel
         }
         self.sticks = StickDeadzoneStore(defaults: defaults)
         self.phonePad = PhonePadStore(defaults: defaults)
+        if self.phonePad.autoStartOnLaunch && defaults === UserDefaults.standard {
+            self.phonePad.startService()
+        }
         self.players = PlayerProfileStore(defaults: defaults, defaultName: { localizer.t("players.default") })
         self.playSessions = PlaySessionStore(file: defaults === UserDefaults.standard ? PlaySessionStore.defaultFile : nil)
         // A build that ended settles the queue's running entry and starts the next. The hop lets the install step that follows a

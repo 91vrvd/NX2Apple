@@ -15,6 +15,8 @@ struct SettingsPage: View {
     @ObservedObject var library: GameLibrary
     var players: PlayerProfileStore? = nil
     var sticks: StickDeadzoneStore? = nil   // Controls: StickDeadzoneCard
+    var phonePad: PhonePadStore? = nil      // Controls: PhonePadSettingsCard
+    var onOpenPhonePad: () -> Void = {}
     var saveSettings: SaveSettingsStore? = nil   // the cloud saves and save folder for every game (GlobalSavesCard)
     var diagnostics: (LibraryGame?, @escaping (String) -> Void) -> Void = { _, _ in }   // the report of Copy diagnostics (LauncherStores)
     var onChooseLibraryFolder: () -> Void = {}
@@ -103,6 +105,7 @@ struct SettingsPage: View {
                      onOpenControls: onOpenControls, onOpenControllers: onOpenControllers,
                      onOpenInputMonitoring: { InputMonitoringSettings.open() },
                      onOpenHomeSettings: HomeButtonSettings.available ? { HomeButtonSettings.open() } : nil)   // HomeButtonSettings.swift (#336)
+        if let phonePad { PhonePadSettingsCard(store: phonePad, onOpen: onOpenPhonePad) }
         if let sticks { StickDeadzoneCard(store: sticks) }
     }
 

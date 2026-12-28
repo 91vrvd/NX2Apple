@@ -10,15 +10,17 @@ let package = Package(
         .library(name: "ShellControllers", targets: ["ShellControllers"]),
         // The host layer behind the views: catalogue, settings, game data, cloud saves, log and the launcher seam.
         .library(name: "ShellHost", targets: ["ShellHost"]),
+        .library(name: "ShellPhonePad", targets: ["ShellPhonePad"]),
         .executable(name: "ShellDemo", targets: ["ShellDemo"])
     ],
     targets: [
         .target(name: "ShellUI", resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI"]),
-        .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"], resources: [.process("Resources")]),
-        .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
+        .target(name: "ShellPhonePad"),
+        .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", "ShellPhonePad"], resources: [.process("Resources")]),
+        .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost", "ShellPhonePad"], resources: [.process("Resources")]),
         .testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),
-        .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers", "ShellPhonePad"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ShellControllersTests", dependencies: ["ShellControllers", "ShellUI"])
     ]
 )

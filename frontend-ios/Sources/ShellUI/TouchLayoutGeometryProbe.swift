@@ -64,9 +64,11 @@ final class TouchLayoutGeometryProbeView: UIView {
         isOpaque = false
         isUserInteractionEnabled = false
         accessibilityElementsHidden = true
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             installHingeInteraction()
         }
+        #endif
     }
 
     required init?(coder: NSCoder) {
@@ -94,6 +96,7 @@ final class TouchLayoutGeometryProbeView: UIView {
         setNeedsLayout()
     }
 
+    #if compiler(>=6.4)
     @available(iOS 27.1, *)
     private func installHingeInteraction() {
         let interaction = UIHingeInteraction { [weak self] _, update in
@@ -117,11 +120,14 @@ final class TouchLayoutGeometryProbeView: UIView {
         @unknown default: .unknown
         }
     }
+    #endif
 
     private func observeReservedRegionChanges() {
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             _ = reservedRegions(kind: .division, options: .includeInactive)
         }
+        #endif
     }
 
     private func emitSnapshot() {
@@ -130,6 +136,7 @@ final class TouchLayoutGeometryProbeView: UIView {
         let safe = safeAreaInsets
         let insets = PadScreen.Insets(top: safe.top, left: safe.left, bottom: safe.bottom, right: safe.right)
         let division: CGRect?
+        #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
             division = reservedRegions(kind: .division, options: .includeInactive)
                 .lazy.map(\.frame)
@@ -138,6 +145,9 @@ final class TouchLayoutGeometryProbeView: UIView {
         } else {
             division = nil
         }
+        #else
+        division = nil
+        #endif
         let snapshot = TouchLayoutGeometrySnapshot(bounds: bounds, safeAreaInsets: insets,
                                                    division: division, hingeStatus: hingeStatus)
         guard snapshot != lastSnapshot else { return }

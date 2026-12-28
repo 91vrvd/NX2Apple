@@ -189,6 +189,24 @@ package struct PhonePadDeviceSnapshot: Identifiable, Equatable, Sendable {
         self.remoteIP = remoteIP
     }
 
+    /// SF Symbol representing the connected controller's device form factor.
+    package var deviceSymbol: String {
+        let p = platform.lowercased()
+        if p.contains("ipad") || p.contains("tablet") { return "ipad.landscape" }
+        if p.contains("mac") || p.contains("win") || p.contains("pc") || p.contains("desktop") { return "desktopcomputer" }
+        if p.contains("iphone") || p.contains("ios") || p.contains("android") { return "iphone.gen3" }
+        return "gamecontroller"
+    }
+
+    /// Short Chinese label for device form factor.
+    package var deviceCategoryLabel: String {
+        let p = platform.lowercased()
+        if p.contains("ipad") || p.contains("tablet") { return "平板" }
+        if p.contains("mac") || p.contains("win") || p.contains("pc") || p.contains("desktop") { return "电脑" }
+        if p.contains("iphone") || p.contains("ios") || p.contains("android") { return "手机" }
+        return "网页"
+    }
+
     package static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id && lhs.deviceId == rhs.deviceId && lhs.preferredSlot == rhs.preferredSlot &&
         lhs.gamePlayerSlot == rhs.gamePlayerSlot && lhs.name == rhs.name && lhs.platform == rhs.platform &&

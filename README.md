@@ -1,13 +1,13 @@
 <!-- 91VRVD-FORK-HEADER -->
 <div align="center">
 
-**NX2Apple 增强版（91vrvd Fork）**
+**NX2Apple Enhanced Fork (91vrvd · v1.5.7)**
 
-基于上游 [LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)（MIT）的增强分支 · 无需命令行即可在 macOS/Windows 构建并在 iPhone/Mac 原生运行 Switch 游戏。
+Built on upstream [LNPANDY/NX2Apple v1.5.7](https://github.com/LNPANDY/NX2Apple) (MIT · 754 game profiles / 82 Switch 2 titles) — run Switch games natively on iPhone, iPad, and Mac with **wireless gamepad & third-party Joy-Con fixes fully integrated into the built-in engine patch queue**.
 
-**本分支功能一览**：完整保留上游原生构建启动能力，并额外聚集了 **局域网手机无线手柄（iOS Safari / Android Chrome 扫码直连、免装 App、Switch Pro / 左 / 右 / 双 Joy-Con 四模式、六轴 IMU 体感与 HD 震动、最多 8 人与实体手柄混接、十字键+摇杆双左控、9 套预设与拖拽自定义布局、内存级本地 HTTPS 防弹窗）** 以及 **副厂蓝牙 Joy-Con (L) 识别与摇杆自动回中修复**。
+**Highlights**: **Built-in wireless gamepad host on Mac, iPad, and iPhone** (with TV / big-screen party QR mode) · **Full phone, tablet & desktop browser controller support** (9 portrait phone presets, iPad ergonomic edge-grip & anti-stretch clamping, desktop `WASD/JKUI` keyboard + Web Gamepad API 60Hz passthrough, 6-axis IMU & HD rumble, 8-player mixed play, in-memory local HTTPS with zero Keychain popups) · **Third-party Bluetooth Joy-Con (L) fix & auto stick recentering** · Unified entry under Settings → Controls.
 
-[查看本分支新增功能（FORK.md）](docs/FORK.md) · [手机无线手柄使用说明](PHONEPAD_README.md) · [问题反馈（本仓库 Issues）](https://github.com/91vrvd/NX2Apple/issues)
+[📦 Download v1.5.7](https://github.com/91vrvd/NX2Apple/releases/latest) · [macOS Installer (.dmg)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-macOS-arm64.dmg) · [macOS Archive (.zip)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-macOS-arm64.zip) · [iPhone / iPad Shell (.ipa)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-iOS-iPadOS.ipa) · [Fork Notes (ZH)](docs/FORK.md) · [Gamepad Guide (ZH)](PHONEPAD_README.md)
 
 </div>
 

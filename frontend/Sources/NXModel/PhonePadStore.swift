@@ -38,6 +38,7 @@ package final class PhonePadStore: ObservableObject {
     @Published package var customDomainHost: String = "" { didSet { saveDefaults() } }
     @Published package var customCertPath: String = "" { didSet { saveDefaults() } }
     @Published package var customKeyPath: String = "" { didSet { saveDefaults() } }
+    @Published package var autoStartOnLaunch: Bool = false { didSet { saveDefaults() } }
     @Published package var activeGameTitleID: String?
     @Published package var activeGameName: String?
     @Published package private(set) var layoutArchive: PhonePadLayoutArchive = PhonePadLayoutArchive()
@@ -305,6 +306,7 @@ package final class PhonePadStore: ObservableObject {
         customDomainHost = defaults.string(forKey: keyPrefix + "customHost") ?? ""
         customCertPath = defaults.string(forKey: keyPrefix + "customCert") ?? ""
         customKeyPath = defaults.string(forKey: keyPrefix + "customKey") ?? ""
+        autoStartOnLaunch = defaults.bool(forKey: keyPrefix + "autoStart")
     }
 
     private func saveDefaults() {
@@ -316,5 +318,6 @@ package final class PhonePadStore: ObservableObject {
         defaults.set(customDomainHost, forKey: keyPrefix + "customHost")
         defaults.set(customCertPath, forKey: keyPrefix + "customCert")
         defaults.set(customKeyPath, forKey: keyPrefix + "customKey")
+        defaults.set(autoStartOnLaunch, forKey: keyPrefix + "autoStart")
     }
 }

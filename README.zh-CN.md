@@ -1,13 +1,13 @@
 <!-- 91VRVD-FORK-HEADER -->
 <div align="center">
 
-**NX2Apple 增强版（91vrvd Fork）**
+**NX2Apple 增强版（91vrvd Fork · v1.5.7）**
 
-基于上游 [LNPANDY/NX2Apple](https://github.com/LNPANDY/NX2Apple)（MIT）的增强分支 · 无需命令行即可在 macOS/Windows 构建并在 iPhone/Mac 原生运行 Switch 游戏。
+基于上游 [LNPANDY/NX2Apple v1.5.7](https://github.com/LNPANDY/NX2Apple)（MIT · 754 款游戏配置 / 82 款 Switch 2）的增强分支 · 无需命令行即可在 macOS/Windows 构建并在 iPhone/iPad/Mac 原生运行 Switch 游戏，**无线手柄与副厂 Joy-Con 补丁已彻底归集进软件内置引擎**。
 
-**本分支功能一览**：完整保留上游原生构建启动能力，并额外聚集了 **局域网手机无线手柄（iOS Safari / Android Chrome 扫码直连、免装 App、Switch Pro / 左 / 右 / 双 Joy-Con 四模式、六轴 IMU 体感与 HD 震动、最多 8 人与实体手柄混接、十字键+摇杆双左控、9 套预设与拖拽自定义布局、内存级本地 HTTPS 防弹窗）** 以及 **副厂蓝牙 Joy-Con (L) 识别与摇杆自动回中修复**。
+**本分支功能一览**：**Mac + iPad + iPhone 三端主机内置无线手柄扫码中心**（兼顾外接电视客厅大屏派对模式） · **手机 / 平板 / 电脑浏览器全端操控适配**（全 9 套手机竖屏模板、iPad 贴边防拉伸人体工学、电脑键盘 `WASD/JKUI` 与 Web Gamepad API 实体手柄 60Hz 转发、六轴 IMU 体感与 HD 震动、最多 8 人与实体手柄混接、内存级本地 HTTPS 防弹窗） · **副厂蓝牙 Joy-Con (L) 识别与摇杆自动回中修复** · 设置 → 控制器统一归集。
 
-[查看本分支新增功能（FORK.md）](docs/FORK.md) · [手机无线手柄使用说明](PHONEPAD_README.md) · [问题反馈（本仓库 Issues）](https://github.com/91vrvd/NX2Apple/issues)
+[📦 直接下载 v1.5.7](https://github.com/91vrvd/NX2Apple/releases/latest) · [Mac 安装镜像 (.dmg)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-macOS-arm64.dmg) · [Mac 压缩包 (.zip)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-macOS-arm64.zip) · [iPhone / iPad 通用壳 (.ipa)](https://github.com/91vrvd/NX2Apple/releases/download/v1.5.7/NX2Apple-iOS-iPadOS.ipa) · [中文说明（FORK.md）](docs/FORK.md) · [无线手柄指南](PHONEPAD_README.md)
 
 </div>
 

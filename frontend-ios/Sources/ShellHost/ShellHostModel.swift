@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import ShellControllers
+import ShellPhonePad
 import ShellUI
 #if canImport(UIKit)
 import UIKit
@@ -170,6 +171,8 @@ public struct ShellHostConfig: Sendable {
     public var notice: String?
     /// The log the host view shows in a read-only sheet.
     public var log: LogPresentation?
+    public var phonePad = ShellPhonePadService()
+    public var phonePadOpen = false
     /// Play is preparing the game's resources or handing over to the engine.
     public private(set) var launchingGame = false {
         didSet { handleBusyStateChanged() }
@@ -2503,7 +2506,7 @@ public struct ShellHostConfig: Sendable {
 
     /// True on iOS 27+ when a controller is connected and Home Button Override has not yet been deferred to the app.
     public var canOpenHomeButtonSettings: Bool {
-        #if os(iOS)
+        #if os(iOS) && compiler(>=6.4)
         if #available(iOS 27.0, *), !controllers.isEmpty,
            let status = try? GCControllerHomeButtonSettingsManager().controllerHomeButtonInAppAction {
             return status.action != .defer && status.action != .unavailable
@@ -2515,12 +2518,14 @@ public struct ShellHostConfig: Sendable {
     /// Opens the system Game Controller Home Button Override screen (or falls back to app settings).
     public func openHomeButtonSettings() {
         #if os(iOS)
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) {
             do {
                 try GCControllerHomeButtonSettingsManager().openControllerHomeButtonSettings(for: .customizeInAppAction)
                 return
             } catch {}
         }
+        #endif
         if let url = URL(string: UIApplication.openSettingsURLString) {
             config.openURL(url)
         }

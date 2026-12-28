@@ -1,5 +1,5 @@
-// Unit & loopback integration test for pad_phone_mac.c
-#include "pad_phone_mac.h"
+// Unit & loopback integration test for pad_phone_apple.c
+#include "pad_phone_apple.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <arpa/inet.h>
 #include <assert.h>

@@ -21,7 +21,7 @@ package enum PhonePadWebJSRuntime {
         pin: state.pin,
         token: state.token,
         name: state.name,
-        platform: isIOS ? 'iOS' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Web'),
+        platform: state.platform,
         mode: state.mode,
         templateId: state.templateId,
         hasGyro: typeof window.DeviceMotionEvent !== 'undefined' && window.isSecureContext
@@ -76,7 +76,7 @@ package enum PhonePadWebJSRuntime {
               const arr = JSON.parse(msg.controlsJSON);
               if (Array.isArray(arr) && arr.length > 0) {
                 state.controls = state.leftHanded ? E.mirrorControls(arr) : arr;
-                E.saveLayoutLocal(state.templateId, isPortrait(), arr);
+                E.saveLayoutLocal(state.templateId, isPortrait(), arr, state.deviceClass);
                 appliedCustom = true;
               }
             } catch (_) {}
@@ -119,6 +119,7 @@ package enum PhonePadWebJSRuntime {
       type: 'meta',
       name: state.name,
       mode: state.mode,
+      platform: state.platform,
       templateId: state.templateId,
       hasGyro: typeof window.DeviceMotionEvent !== 'undefined' && window.isSecureContext,
       gyroActive: state.gyroListening && state.motionMode !== 'off'
@@ -199,7 +200,7 @@ package enum PhonePadWebJSRuntime {
     state.immersiveMode = !state.immersiveMode;
     document.getElementById('hud-bar').classList.toggle('hidden', state.immersiveMode);
     document.getElementById('btn-hud-restore').classList.toggle('hidden', !state.immersiveMode);
-    if (state.immersiveMode && showTipIfIOS && isIOS && !window.navigator.standalone && !sessionStorage.getItem('nx2pad_full_tip_seen')) {
+    if (state.immersiveMode && showTipIfIOS && DEV.isIPhone && !window.navigator.standalone && !sessionStorage.getItem('nx2pad_full_tip_seen')) {
       sessionStorage.setItem('nx2pad_full_tip_seen', '1');
       document.getElementById('full-modal').classList.remove('hidden');
     }
@@ -209,6 +210,42 @@ package enum PhonePadWebJSRuntime {
   async function init() {
     applyTheme();
     populateTemplates();
+    const devChip = document.getElementById('device-chip');
+    if (devChip) devChip.textContent = state.deviceClass === 'tablet' ? '平板模式' : (state.deviceClass === 'desktop' ? '电脑模式' : '手机模式');
+    const kbBtn = document.getElementById('btn-hud-kb');
+    const kmBtn = document.getElementById('btn-hud-keymap');
+    const chkKB = document.getElementById('chk-kb-enabled');
+    if (desktopHub && (state.deviceClass === 'desktop' || state.deviceClass === 'tablet')) {
+      if (kbBtn) {
+        kbBtn.classList.remove('hidden');
+        kbBtn.classList.toggle('active', desktopHub.isKeyboardEnabled());
+        kbBtn.textContent = desktopHub.isKeyboardEnabled() ? '键盘开' : '键盘关';
+      }
+      if (kmBtn) kmBtn.classList.remove('hidden');
+      if (chkKB) chkKB.checked = desktopHub.isKeyboardEnabled();
+    }
+    if (chkKB && desktopHub) {
+      chkKB.addEventListener('change', (e) => {
+        desktopHub.setKeyboardEnabled(e.target.checked);
+        if (kbBtn) {
+          kbBtn.classList.toggle('active', e.target.checked);
+          kbBtn.textContent = e.target.checked ? '键盘开' : '键盘关';
+        }
+      });
+    }
+    if (kbBtn && desktopHub) {
+      bindTap(kbBtn, () => {
+        const next = !desktopHub.isKeyboardEnabled();
+        desktopHub.setKeyboardEnabled(next);
+        kbBtn.classList.toggle('active', next);
+        kbBtn.textContent = next ? '键盘开' : '键盘关';
+        if (chkKB) chkKB.checked = next;
+        showToast(next ? '电脑键盘控制已开启' : '电脑键盘控制已关闭');
+      });
+    }
+    if (kmBtn) {
+      bindTap(kmBtn, () => document.getElementById('desktop-modal').classList.remove('hidden'));
+    }
     document.getElementById('input-name').value = state.name;
     document.getElementById('input-pin').value = state.pin;
     document.getElementById('select-mode').value = state.mode;
@@ -269,7 +306,7 @@ package enum PhonePadWebJSRuntime {
       const reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
       const exitFS = document.exitFullscreen || document.webkitExitFullscreen;
       const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
-      if (reqFS && !isIOS) {
+      if (reqFS && !DEV.isIPhone) {
         if (!isFS) {
           Promise.resolve(reqFS.call(docEl)).catch(() => toggleImmersive(false));
         } else if (exitFS) {
@@ -285,7 +322,7 @@ package enum PhonePadWebJSRuntime {
       bindTap(btn, () => document.getElementById(btn.dataset.close).classList.add('hidden'));
     });
     // Allow tapping dark backdrop outside modal card to dismiss
-    ['menu-modal', 'motion-modal', 'full-modal'].forEach(id => {
+    ['menu-modal', 'motion-modal', 'full-modal', 'desktop-modal'].forEach(id => {
       const ov = document.getElementById(id);
       if (ov) ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.add('hidden'); });
     });

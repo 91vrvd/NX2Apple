@@ -166,7 +166,7 @@ def py(*args, env=None, capture=True) -> str:
 WANT_SRC = ('SRC=main.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
             'session_events.c memstat.m '
             'haptics_apple.m audio_input.c audio_input_mac.m audio_input_dualsense_mac.m '
-            'dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m hle_ssl_apple.m '
+            'dualsense_mic_mac.c pad_switch2_apple.m pad_phone_apple.c lan_discovery.m hle_ssl_apple.m '
             '$(sort $(wildcard hle_*.c)) front_mac.m controllers_mac.m web_apple.m entry.S arm32_entry.S')
 WANT_GFX = ('GFX=$(sort $(wildcard ../gfx/*.c ../gfx/nvn/*.c ../gfx/nvn/*.m ../gfx/nvn/*.S '
             '../gfx/tex/*.c ../gfx/tex/*.m ../gfx/vk/*.m ../gfx/vk/*.cpp ../gfx/gl/*.m))')
@@ -207,7 +207,7 @@ def host_sources(repo: Path, game_h_dir: Path) -> tuple[list[Path], list[Path]]:
 
     src = [host / n for n in 'main.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
                             'session_events.c memstat.m haptics_apple.m audio_input.c audio_input_mac.m '
-                            'audio_input_dualsense_mac.m dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m '
+                            'audio_input_dualsense_mac.m dualsense_mic_mac.c pad_switch2_apple.m pad_phone_apple.c lan_discovery.m '
                             'hle_ssl_apple.m'.split()]
     src += sorted(host.glob('hle_*.c'), key=lambda p: p.name)
     src += [host / 'front_mac.m', host / 'controllers_mac.m', host / 'web_apple.m', host / 'entry.S',

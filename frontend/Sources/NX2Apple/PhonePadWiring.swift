@@ -19,7 +19,7 @@ struct PhonePadHeaderButton: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                     }
                 }
-                .foregroundStyle(store.running ? LauncherPalette.cream : Color.primary)
+                .foregroundStyle(store.running ? DS.Color.statusSuccess : DS.Color.textPrimary)
                 if store.running {
                     Circle()
                         .fill(store.gameConnected ? LauncherPalette.ready : LauncherPalette.cream)
@@ -33,7 +33,6 @@ struct PhonePadHeaderButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .launcherGlass(in: Capsule())
         .launcherHover()
         .help(store.running ? "手机无线手柄服务运行中（已连 \(store.connectedCount) 部）" : "打开手机无线手柄（扫码直连）")
         .accessibilityLabel("手机无线手柄")
@@ -56,7 +55,7 @@ private struct PhonePadSheetModifier: ViewModifier {
                     HStack {
                         HStack(spacing: 8) {
                             Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-                                .foregroundStyle(LauncherPalette.cream)
+                                .foregroundStyle(DS.Color.symbolDefault)
                             Text("手机无线手柄中心")
                                 .font(DS.Font.headline)
                         }

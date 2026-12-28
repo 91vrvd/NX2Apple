@@ -14,6 +14,10 @@ iPhone and iPad only (available on the start screen and in the in-game menu, not
 
 On iPhone and iPad, with a TV connected and a physical controller paired, both the touch controls and the settings gear hide. Disconnect the controller to use touch again, or disconnect the TV to bring the picture and gear back to the device in its earlier mode. The in-game menu also includes **Mix with other audio** on iPhone and iPad.
 
+### Wireless phone/tablet/desktop gamepad
+
+Built into both the macOS launcher and the iPhone/iPad shared shell. Scan the QR code from a phone, tablet, or desktop browser on the same Wi-Fi/hotspot to join directly as a native Switch controller (`Pro`, `Left/Right/Dual Joy-Con`) over the loopback UDP bridge (`127.0.0.1:26761`).
+
 ### Fork settings in a file
 
 | Setting | Variable | Values |
@@ -21,3 +25,5 @@ On iPhone and iPad, with a TV connected and a physical controller paired, both t
 | Mix with other audio | `DM_AUDIO_MIX` | `1`, `0` |
 | Touch controls size | `DM_TOUCH_SIZE` | `small`, `medium`, `large` |
 | Left stick of the touch controls | `DM_TOUCH_STICK` | `corner`, `higher`, `inward` |
+| Wireless gamepad bridge | `DM_PHONE_PAD` | `1` (default), `0` |
+| Wireless gamepad UDP port | `DM_PHONE_PAD_PORT` | `26761` (default) |

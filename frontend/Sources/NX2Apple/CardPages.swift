@@ -26,6 +26,8 @@ struct CardPages: View {
     let transfers: TransferQueueStore
     var onSelectGames: () -> Void = {}
     var sticks: StickDeadzoneStore? = nil
+    var phonePad: PhonePadStore? = nil
+    var onOpenPhonePad: () -> Void = {}
     var saveSettings: SaveSettingsStore? = nil
     var players: PlayerProfileStore? = nil   // Settings > Library > Players (PlayersCard)
     @ObservedObject var library: GameLibrary
@@ -56,7 +58,7 @@ struct CardPages: View {
     var body: some View {
         Group {
             if settings {
-                SettingsPage(build: build, updates: updates, repo: repo, engine: engine, dependencies: dependencies, library: library, players: players, sticks: sticks, saveSettings: saveSettings,
+                SettingsPage(build: build, updates: updates, repo: repo, engine: engine, dependencies: dependencies, library: library, players: players, sticks: sticks, phonePad: phonePad, onOpenPhonePad: onOpenPhonePad, saveSettings: saveSettings,
                              diagnostics: diagnostics, onChooseLibraryFolder: onChooseLibraryFolder, onOpenControls: onOpenControls,
                              onOpenControllers: onOpenControllers, onRunSetup: onRunSetup, controlChanges: controlChanges, padMerge: padMerge, keyboardMode: keyboardMode, inputMonitoringGrantedOverride: inputMonitoringGrantedOverride, buildFiles: buildFiles, buildingID: buildingID, onBuildFileDetails: onBuildFileDetails, seedCompression: seedCompression, category: $settingsCategory)
             } else {

@@ -1,6 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: 91vrvd <51963361+91vrvd@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 11:38:20 +0800
+Subject: [PATCH] hid: fix third-party Joy-Con (L) PID detection and
+ auto-recenter drifted sticks
+
+Upstream-Status: fork-only
+Reason: Wireless phone/tablet/desktop gamepad (macOS + iOS) and third-party Joy-Con (L) compatibility
+Issue: 91vrvd/NX2Apple#1
+
+---
+ dm/host/pad_jc1_mac.h | 82 +++++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 76 insertions(+), 6 deletions(-)
+
+diff --git a/dm/host/pad_jc1_mac.h b/dm/host/pad_jc1_mac.h
+index c4e3c25..2c8eb4d 100644
 --- a/dm/host/pad_jc1_mac.h
 +++ b/dm/host/pad_jc1_mac.h
-@@ -31,11 +31,14 @@
+@@ -31,11 +31,14 @@ typedef struct jc1_dev {
      uint8_t last[JC1_REPORT_LEN]; int have;   // its last report 0x30 (have: one came)
      uint64_t buttons; int32_t st[2];          // its own buttons (NpadButtons, rails included) and stick, from that report
      jc1_unit unit; pad_pro stick;             // the sensor's calibration, rest and stream; the stick's calibration
@@ -16,7 +32,7 @@
      jc1_hold hold;                  // the gesture it holds now (jc1_gesture)
      struct jc1_dev *next;
  } jc1_dev;
-@@ -221,7 +224,7 @@
+@@ -225,7 +228,7 @@ static void jc1_report(void *ctx, IOReturn result, void *sender, IOHIDReportType
              const jc1_cal *c = &d->unit.cal;
              if (g_jc1_log) LOG("[jc1] %s Joy-Con: factory IMU calibration read (gyro %.4f/%.4f/%.4f deg/s per count, origin %.0f/%.0f/%.0f counts)",
                                 jc1_name(d), c->gyro_scale[0], c->gyro_scale[1], c->gyro_scale[2], c->gyro_origin[0], c->gyro_origin[1], c->gyro_origin[2]);
@@ -25,7 +41,7 @@
              int k = d->right;
              if (g_jc1_log) LOG("[jc1] %s Joy-Con: stick calibration from the %s: rest %d %d, reach %d-%d %d-%d", jc1_name(d), d->stick.cal[k] == 2 ? "user's" : "factory's",
                                 d->stick.rest[2 * k], d->stick.rest[2 * k + 1], d->stick.reach[2 * k][0], d->stick.reach[2 * k][1], d->stick.reach[2 * k + 1][0], d->stick.reach[2 * k + 1][1]);
-@@ -232,15 +235,70 @@
+@@ -236,15 +239,70 @@ static void jc1_report(void *ctx, IOReturn result, void *sender, IOHIDReportType
      uint64_t now = now_ns();
      if (!d->said) {
          d->said = 1;
@@ -98,7 +114,7 @@
      if (g_jc1_log >= 3 && now - d->logged > 1000000000ull) {   // the chip's own counts, against the calibration's origin and the learned rest
          d->logged = now;
          const uint8_t *b = r + 13 + 12 * 2; const jc1_unit *u = &d->unit;
-@@ -283,9 +341,19 @@
+@@ -287,9 +345,19 @@ static void jc1_found(void *ctx, IOReturn result, void *sender, IOHIDDeviceRef h
      int pid = [(__bridge NSNumber *)IOHIDDeviceGetProperty(hid, CFSTR(kIOHIDProductIDKey)) intValue];
      if (pid != 0x2006 && pid != 0x2007) return;   // Joy-Con (L) and (R)
      for (jc1_dev *d = g_jc1_devs; d; d = d->next) if (d->hid == hid) return;
@@ -119,7 +135,7 @@
      jc1_unit_init(&d->unit);
      IOHIDDeviceRegisterInputReportCallback(hid, d->report, sizeof d->report, jc1_report, d);
      // Nonexclusive: macOS's own driver keeps the device and GameController keeps listing it (verified on a paired L + R); its controller is left unread (jc1_gc_unread)
-@@ -304,7 +372,7 @@
+@@ -308,7 +376,7 @@ static void jc1_found(void *ctx, IOReturn result, void *sender, IOHIDDeviceRef h
      jc1_pad *p = at >= 0 ? pads[at] : jc1_pad_new();
      if (!p) { LOG("[RED] Joy-Con: cannot allocate pad state"); g_jc1_devs = d->next; IOHIDDeviceRegisterInputReportCallback(hid, d->report, sizeof d->report, NULL, NULL); IOHIDDeviceClose(hid, kIOHIDOptionsTypeNone); CFRelease(d->hid); free(d); return; }
      jc1_enter(d, p);
@@ -128,9 +144,9 @@
      if (at < 0) jc1pad_attach(p); else { jc1_pad_sync(p); jc1pad_read(p); }
      jc1_handshake(d);
  }
-@@ -333,8 +401,10 @@
-     for (jc1_dev *d = g_jc1_devs; d; d = d->next) {
+@@ -338,8 +406,10 @@ static void jc1_watchdog(void) {
          if (d->steps) continue;
+         jc1_lights(d);   // follow game splits and SwapNpadAssignment (no-op unless the LED pattern changed)
          if (jc1_quiet(&d->unit.stream, d->asked, d->wait, now)) {
 +            if (d->have && !d->unit.stream.data_ns && d->retries >= 3) continue;   // third-party pad streaming buttons/stick with no IMU: stop spamming handshakes
              if (!d->quiet_said || g_jc1_log) LOG("[jc1] %s Joy-Con: no sensor data for %.0f s: asking for the sensor again", jc1_name(d), (double)d->wait / 1e9);

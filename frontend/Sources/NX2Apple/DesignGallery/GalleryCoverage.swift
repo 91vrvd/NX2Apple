@@ -315,6 +315,9 @@ enum GalleryCoverage {
         ("A context menu: macOS draws its items as a menu.", ["LibraryCardContextMenuContent"]),
         ("The app's roots: they choose the onboarding, the launcher or the console demo, whose scenes show what they draw.",
          ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),
+        ("Fork wireless gamepad hub: live LAN HTTP/HTTPS server, QR code, and input tester exercised by PhonePadTests.",
+         ["PhonePadHeaderButton", "PhonePadLayoutsCard", "PhonePadQRView", "PhonePadSettingsCard",
+          "PhonePadTesterCard", "PhonePadView", "PhonePadWiring.swift .sheet VStack"]),
     ]
 
     /// The reason for `item`, nil when none is given.

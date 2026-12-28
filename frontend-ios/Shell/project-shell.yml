@@ -32,6 +32,8 @@ targets:
       - package: ShellUI
         product: ShellControllers
       - package: ShellUI
+        product: ShellPhonePad
+      - package: ShellUI
         product: ShellHost
       # @FRAMEWORKS@ (build_shell.sh: one "- framework: <path>" entry per game, embedded and signed with the app, not linked: the shell dlopens the chosen one)
     info:
@@ -46,9 +48,10 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         NSPhotoLibraryAddUsageDescription: "Saves in-game screenshots and square game icons to Photos."
         NSBluetoothAlwaysUsageDescription: "Plays Nintendo Switch 2 controllers over Bluetooth while you hold Sync on one."
-        NSLocalNetworkUsageDescription: "Finds other players on this Wi-Fi for local play."
+        NSLocalNetworkUsageDescription: "Finds other players on this Wi-Fi for local play and hosts wireless phone, tablet, or browser gamepads."
         NSBonjourServices:
           - _http._tcp
+          - _https._tcp
         UIBackgroundModes:
           - audio
         CFBundleURLTypes:
