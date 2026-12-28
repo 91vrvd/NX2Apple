@@ -54,8 +54,8 @@ https://github.com/user-attachments/assets/2b431fe0-94ed-4692-81a7-f4023a65a3b0
 - **Multi-engine workbench and Dark Glass UI**: Switch in one click between **General Engines** (`nxnative`, `nxkit (Beta)` with Ed25519 self-updates and `NXKIT_OVERLAY`) and **Game-Tuned Engines** (`MacNativeGames` supporting all 12 ports, `Kid with Sword`, and `No Lag Kart`) with per-game multi-engine coexistence, per-engine save isolation, and a unified Dark Glass UI.
 - **Zero-JIT iOS cheats, in-game Memory Scanner, and virtual Amiibo library**: Fetch public cheats online on Mac, Windows, and iOS with ARM64 safety screening, ~10-second `--cheat-dir` trampoline baking, and an in-game iOS Memory Scanner (`u8` to `f32`). Built-in Mac and Windows virtual Amiibo managers generate and sync 540-byte NTAG215 `.bin` cards for one-tap in-game scanning across iOS and Mac.
 - **Multi-user accounts, cloud saves, and 3DS-style Activity Log**: Switch players (`DM_USER`) across Mac and iOS with per-user `save_user<N>.dmsync` cloud sync, smart JKSV/Checkpoint import and export, and playtime calendars across Mac, iOS, and iPadOS.
-- **Frame generation, LAN play, HDR screenshots, and slim hot-loaded iOS shell**: Adds 30-to-60 MetalFX optical-flow frame generation (`DM_FRAMEGEN`), LDN local wireless/LAN networking (`DM_NETWORK`), GPU BC-to-ASTC transcoding, `portrait-full` (past Dynamic Island) and `Stretch` picture modes, iOS HDR Photos screenshots, hot-loaded `DmGame.framework` with `.p12` on-device signing, custom shared-shell Bundle IDs, and **10 UI languages**.
-- **Compressed build seeds, queue editing, and 645 game profiles (51 Switch 2)**: Zstd-compressed `build-seeds` cut refresh storage by ~90% while preserving DLCs, paired with in-place Mac build queue editing, Windows multi-game `BuildQueue` with up to 2 GiB emulated Oodle heap, and **645 game profiles** including **51 Switch 2 games** (no `prod.keys` needed).
+- **Switch-style iOS landscape grid, live Picture Stretch, and slim hot-loaded shell**: Toggle in one tap between Cover Flow and a 6-to-7 column square-icon grid in the iOS shared shell with 2D controller navigation, live `Stretch` toggling in the in-game gear menu, hot-loaded `DmGame.framework` with on-device `.p12` signing, custom Bundle IDs, and **10 UI languages**.
+- **32-bit ARM32 games, Windows menu parity, and 754 game profiles (82 Switch 2)**: Adds native 32-bit ARM32 packaging across Mac, iOS, and Windows alongside full Windows-to-Mac in-game gear menu parity, tri-state batch refresh selection, Mac High Memory re-signing, native 120 Hz pacing, Vulkan 1.3, RayQuery, MetalFX frame generation (`DM_FRAMEGEN`), LDN LAN play (`DM_NETWORK`), HDR Photos capture, zstd-compressed `build-seeds` (~90% smaller), and **754 game profiles** including **82 Switch 2 games** (no `prod.keys` needed).
 
 Every release is in the [changelog](CHANGELOG.md).
 
@@ -149,7 +149,7 @@ Rebuilding or refreshing in the same library keeps that progress.
 
 The **iPhone / iPad** target builds one shell app that holds all your games, the way the Mac launcher
 does. Its library shows each game with its key art. In portrait it is one column with the chosen game
-at the top. On its side it is a Cover Flow. An iPad shows a grid.
+at the top. On its side you can switch with one tap between Cover Flow and a Switch-style square-icon grid. An iPad shows a grid.
 
 <img src="frontend/screenshots/ios-library-en.webp" width="100%" alt="The iPhone app in portrait: the library with a hero and two game covers, one game's settings, and a game that needs its game data">
 
@@ -163,7 +163,7 @@ at the top. On its side it is a Cover Flow. An iPad shows a grid.
 - **Play.** Pick a game and tap **Play**. A game that is missing its data, or needs a newer app,
   says so on its card and offers the fix.
 - **Settings for each game.** The settings button (or X on a controller) opens that game's launch
-  options, including 30-to-60 frame generation (`DM_FRAMEGEN`), `portrait-full` and `Stretch` picture modes, and live in-game toggles. **Reset** puts every choice back to its default.
+  options, including 30-to-60 frame generation (`DM_FRAMEGEN`), landscape `Stretch` picture mode, and live in-game gear-menu toggles. **Reset** puts every choice back to its default.
 - **Players, cloud saves, and Activity Log.** Switch between multiple player profiles (`DM_USER`), keep saves synced with your Mac via iCloud Drive (`save_user<N>.dmsync`), import or export JKSV `.zip` saves, and browse playtime in the 3DS-style Activity Log.
 - **Cheats and virtual Amiibo.** Fetch and bake zero-JIT ARM64 cheats, toggle them or run the live Memory Scanner in the in-game gear menu, and scan synced virtual Amiibo `.bin` cards in one tap.
 - **Home Screen shortcuts.** Use the built-in 6-step **Add to Home Screen** wizard (with an optional
@@ -190,11 +190,11 @@ for your own games.
 **On the Mac**, a finished game appears in the library with its key art. **Play** starts it.
 **Launch options** (per game, kept across rebuilds) set the frame rate, console mode (docked or
 handheld), render scale and upscaling, game language, controls and more. What each does is in
-[docs/settings.md](https://github.com/seedds/nxnative/blob/4a226034aec17df6577aa6a1b7dd2e41eddb97aa/docs/settings.md). A controller drives the launcher as well as the games.
+[docs/settings.md](https://github.com/seedds/nxnative/blob/60ee926e97d1235c7730b464ffe8844b1cf55c8a/docs/settings.md). A controller drives the launcher as well as the games.
 
 **On the iPhone**, the app shows the same settings before the game starts, tap **Play**. Touch
 controls come in a 2D and a 3D layout (tap the button at the top centre), and a connected controller
-(Xbox, PlayStation, Switch Pro, MFi) replaces them. [docs/playing.md](https://github.com/seedds/nxnative/blob/4a226034aec17df6577aa6a1b7dd2e41eddb97aa/docs/playing.md) covers touch,
+(Xbox, PlayStation, Switch Pro, MFi) replaces them. [docs/playing.md](https://github.com/seedds/nxnative/blob/60ee926e97d1235c7730b464ffe8844b1cf55c8a/docs/playing.md) covers touch,
 rumble and motion. Short stutters the first time a scene appears are normal: the app compiles
 graphics for it once and remembers them. The game's data (`romfs.img`) can live on an external drive
 that the Files app picks.
@@ -232,7 +232,7 @@ anything extracted from a game.
 
 ## Games
 
-645 games have a profile. Many are reported playable on an iPhone upstream, and most have a
+754 games have a profile. Many are reported playable on an iPhone upstream, and most have a
 profile that has not been tried on a phone yet. A few of them:
 
 | Game | Where it runs | Status |
@@ -260,7 +260,7 @@ Weave has been verified at 60 fps on iPhone. [GAMES.md](GAMES.md#switch-2-games)
 ## Limitations
 
 - **Only the games with a profile.** A title outside the list needs bring-up work of its own. The
-  place to start is [docs/agents](https://github.com/seedds/nxnative/blob/4a226034aec17df6577aa6a1b7dd2e41eddb97aa/docs/agents/README.md), upstream's guide for another Switch title.
+  place to start is [docs/agents](https://github.com/seedds/nxnative/blob/60ee926e97d1235c7730b464ffe8844b1cf55c8a/docs/agents/README.md), upstream's guide for another Switch title.
 - **Big games on an iPhone hit a memory limit.** Without the Increased Memory Limit entitlement iOS
   gives the app about 3.4 GB, which is not enough for Tears of the Kingdom. The app requests it, and
   AltStore Classic 2.2+, Impactor and Xcode with a Personal Team keep it. SideStore with a free Apple
@@ -284,7 +284,7 @@ Weave has been verified at 60 fps on iPhone. [GAMES.md](GAMES.md#switch-2-games)
   [patches/README.md](patches/README.md) explains it, and `python3 tools/engine.py status` lists what
   is carried. A daily job moves the pin and opens a pull request, or an issue naming the patch that no
   longer fits. The links to the engine's documents in this README point at nxnative at the pinned commit.
-- **Another Switch game:** [docs/agents](https://github.com/seedds/nxnative/blob/4a226034aec17df6577aa6a1b7dd2e41eddb97aa/docs/agents/README.md) (extraction, binary survey, bring-up).
+- **Another Switch game:** [docs/agents](https://github.com/seedds/nxnative/blob/60ee926e97d1235c7730b464ffe8844b1cf55c8a/docs/agents/README.md) (extraction, binary survey, bring-up).
 - **Release history:** [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
@@ -316,7 +316,7 @@ All of the engine work is other people's. This repository adds the launcher and 
 - **yuzu**, **deko3d**, **libvpx**, **stb_vorbis**, **libdeflate** — see upstream's acknowledgement
   list for what each contributes.
 
-`dm/third_party` ships other projects with their licenses ([list](https://github.com/seedds/nxnative/blob/4a226034aec17df6577aa6a1b7dd2e41eddb97aa/dm/third_party/README.md)).
+`dm/third_party` ships other projects with their licenses ([list](https://github.com/seedds/nxnative/blob/60ee926e97d1235c7730b464ffe8844b1cf55c8a/dm/third_party/README.md)).
 
 ## Legal
 
