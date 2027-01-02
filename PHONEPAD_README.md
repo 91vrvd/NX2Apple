@@ -1,6 +1,6 @@
 # NX2Apple 全端无线手柄模块（手机 / 平板 / 电脑）
 
-本模块已正式归集进 **NX2Apple 增强版 `v1.5.7`** 的内置引擎补丁链（`patches/0092` 与 `patches/0093`），无需任何手工终端打补丁：通过本软件构建出的每款 Mac、iPhone 与 iPad 游戏，默认即自带原生虚拟手柄桥接与副厂 `Joy-Con (L)` 兼容修复。
+本模块已集成进 NX2Apple 增强版 `v1.5.7` 的内置引擎补丁链（`patches/0092` 与 `patches/0093`），无需手工在终端打补丁：通过本软件构建出的每款 Mac、iPhone 与 iPad 游戏，默认自带原生虚拟手柄桥接与副厂 `Joy-Con (L)` 兼容修复。
 
 <img src="frontend/screenshots/phonepad-center.jpg" width="100%" alt="NX2Apple 局域网无线手柄中心">
 
@@ -10,12 +10,12 @@
 
 ### 主机端（运行游戏）
 - **Mac 电脑（`NX2Apple.app`）**：顶部栏图标按钮与「设置 → 控制器 → 局域网无线手柄」双入口归集，支持客厅大屏扫码模式、本机浏览器测试、启动自动开启、按游戏绑定模板、实时按键/六轴测试仪。
-- **iPhone / iPad 共享壳（`NX2Apple-iOS-iPadOS.ipa`）**：内置纯 Swift/CryptoKit `ShellPhonePad` 无线手柄主机，控制器设置页一键开启，支持外接 HDMI / AirPlay **电视客厅大屏派对扫码**。游戏在同进程启动后无线手柄后台持续直连。
+- **iPhone / iPad 共享壳（`NX2Apple-iOS-iPadOS.ipa`）**：内置纯 Swift/CryptoKit `ShellPhonePad` 无线手柄主机，控制器设置页一键开启，支持外接 HDMI / AirPlay 电视客厅大屏派对扫码。游戏在同进程启动后无线手柄后台持续直连。
 
 ### 操控端（免安装离线网页 PWA）
 - **手机（iPhone / 安卓）**：全 9 套模板补齐横竖屏独立坐标，避开灵动岛与底部手势条，支持 64° 宽主方向十字键 + 360° 摇杆双左控、一键互换、防误放大锁定、iOS 17.4+ Taptic Engine 轻触震动与 Android 震动反馈。
 - **平板（iPad / 安卓平板）**：自动识别大屏平板形态，限制按键与摇杆物理像素上限（防止 11"/12.9" 拉伸变形），横屏双手贴边人体工学排版，iPadOS Safari 放开原生全屏 API 并兼容分屏/台前调度。
-- **电脑浏览器（Mac / Windows / Web）**：支持 **`WASD` 左摇杆 / 方向键十字键 / `JKUI` (`ZXVC`) ABXY / `QE` LR / `13` (`Shift/Tab`) ZLZR / `Enter/Backspace` +/- / `Space` 体感摇晃 / `H` Home / `P` 截图** 键盘直连控制，并内置 **Web Gamepad API** 60Hz 转发外接 USB / 蓝牙手柄及震动回传。
+- **电脑浏览器（Mac / Windows / Web）**：支持 `WASD` 左摇杆 / 方向键十字键 / `JKUI` (`ZXVC`) ABXY / `QE` LR / `13` (`Shift/Tab`) ZLZR / `Enter/Backspace` +/- / `Space` 体感摇晃 / `H` Home / `P` 截图键盘直连控制，并内置 Web Gamepad API 60Hz 转发外接 USB / 蓝牙手柄及震动回传。
 
 ---
 
